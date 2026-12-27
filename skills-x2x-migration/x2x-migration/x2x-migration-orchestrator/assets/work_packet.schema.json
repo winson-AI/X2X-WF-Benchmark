@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x2x.local/schemas/work_packet.json",
+  "title": "X2X 迁移工作包",
+  "type": "object",
+  "required": [
+    "planSha256",
+    "taskWaves",
+    "pathIds", "repairGroups",
+    "artifactKind",
+    "contractRef",
+    "stateRevision",
+    "sliceId",
+    "phase",
+    "acceptanceIds",
+    "dependsOn",
+    "gateDefinitions",
+    "requiredCommands",
+    "constraints",
+    "knowledgeRefs",
+    "requiredChecks",
+    "generatedAt"
+  ],
+  "properties": {
+    "auditFindings": {
+      "type":"object","minProperties":1,
+      "additionalProperties":{
+        "type":"object",
+        "required":["id","acceptanceIds","owners","category","remediation","reason","conditions","status","regression","evidence"],
+        "properties":{"status":{"const":"OPEN"}},
+        "not":{"required":["closure"]}
+      }
+    },
+    "planSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "taskWaves": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "repairGroups": {
+      "type": "array",
+      "items": {
+        "type":"object", "required":["acceptanceId","inputSha256","route","paths"],
+        "properties": {
+          "acceptanceId":{"type":"string"}, "inputSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "route":{"type":"string"}, "paths":{"type":"array","minItems":1,"items":{"type":"object"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "pathIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "artifactKind": {
+      "const": "work_packet"
+    },
+    "contractRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stateRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sliceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "phase": {
+      "enum": [
+        "implementation",
+        "remediation",
+        "validation"
+      ]
+    },
+    "acceptanceIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "gateDefinitions": {
+      "type": "array"
+    },
+    "requiredCommands": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "requiredChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "acceptanceId",
+          "acceptanceCheckId",
+          "kind",
+          "target"
+        ],
+        "properties": {
+          "acceptanceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "acceptanceCheckId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "knowledgeRefs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "reasonRefs"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/migrationKnowledgeTag"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reasonRefs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "planning": {
+      "type": "object",
+      "required": ["cases", "protectedFiles"],
+      "properties": {
+        "cases": {"type": "object", "minProperties": 1},
+        "protectedFiles": {"type": "array", "items": {"type": "string"}},
+        "checkpointPlan": {"type": "object", "additionalProperties": {"type": "array", "items": {
+          "type": "object", "required": ["index", "stepId", "missing", "capture", "role", "endpoints"]
+        }}},
+        "bootstrap": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "constraints": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "generatedAt": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "migrationKnowledgeTag": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false
+}

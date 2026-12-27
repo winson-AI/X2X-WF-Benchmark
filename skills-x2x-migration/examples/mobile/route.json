@@ -1,0 +1,51 @@
+{
+  "source": {
+    "platform": "Android",
+    "language": [
+      "Java",
+      "Kotlin"
+    ],
+    "framework": "Views",
+    "buildSystem": "Gradle"
+  },
+  "target": {
+    "platform": "HarmonyOS",
+    "framework": "ArkUI",
+    "language": "ArkTS",
+    "variant": "v2",
+    "sdk": 18
+  },
+  "routing": {
+    "topics": [
+      "ui",
+      "EditText",
+      "Button",
+      "@Local",
+      "interaction",
+      "resources"
+    ],
+    "environments": [
+      {
+        "id": "source-device",
+        "side": "source",
+        "match": {
+          "platform": "android"
+        },
+        "tools": [
+          "adb"
+        ]
+      },
+      {
+        "id": "target-device",
+        "side": "target",
+        "match": {
+          "platform": "harmonyos",
+          "framework": "arkui"
+        },
+        "tools": [
+          "hdc"
+        ]
+      }
+    ]
+  }
+}

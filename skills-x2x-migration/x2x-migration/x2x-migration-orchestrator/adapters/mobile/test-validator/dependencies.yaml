@@ -1,0 +1,12 @@
+skills: []
+
+tools:
+  - name: python3
+    required: true
+    purpose: 校验契约、台账和验证结果的结构与语义。
+  - name: rg
+    required: false
+    purpose: 追踪双端符号并检查未完成的生产实现，支持同等只读检索工具。
+  - name: gradle
+    required: true
+    purpose: 通过工程包装器或已安装的 Gradle 运行现有专项测试与全部要求的构建任务。

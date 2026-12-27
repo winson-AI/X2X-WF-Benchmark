@@ -1,0 +1,125 @@
+{
+  "scope": "带图标的计数控件及点击后状态",
+  "design": "内联事件迁移到自定义元素，保留组件参数、图标、初始值与点击副作用。",
+  "source": {
+    "root": "source",
+    "platform": "web",
+    "framework": "HTML",
+    "files": [
+      "index.html",
+      "plus.svg"
+    ],
+    "capabilities": [
+      "logic",
+      "tree",
+      "screenshot",
+      "after",
+      "components",
+      "interaction",
+      "resources"
+    ],
+    "preview": {
+      "entry": "index.html",
+      "files": [
+        "index.html",
+        "plus.svg"
+      ]
+    }
+  },
+  "target": {
+    "root": "target",
+    "platform": "web",
+    "framework": "Web Components",
+    "files": [
+      "index.html"
+    ],
+    "capabilities": [
+      "logic",
+      "tree",
+      "screenshot",
+      "after",
+      "components",
+      "interaction",
+      "resources"
+    ],
+    "preview": {
+      "entry": "index.html",
+      "files": [
+        "index.html",
+        "plus.svg"
+      ]
+    }
+  },
+  "inputs": [
+    {
+      "kind": "design",
+      "path": "docs/design.md"
+    },
+    {
+      "kind": "cases",
+      "path": "docs/cases.json"
+    }
+  ],
+  "knowledge": [],
+  "plugins": {
+    "source.analyze": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "source.build": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "source.run": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "source.observe": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "target.analyze": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "target.build": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "target.run": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "target.observe": [
+      "node",
+      "{base}/browser.cjs"
+    ],
+    "generate": [
+      "{python}",
+      "{base}/generate.py"
+    ],
+    "audit": [
+      "{python}",
+      "{base}/audit.py"
+    ]
+  },
+  "maxAttempts": 3,
+  "timeoutSeconds": 20,
+  "onConflict": "block",
+  "policy": {
+    "viewport": {
+      "width": 440,
+      "height": 260
+    },
+    "locale": "en-US",
+    "requiredChannels": [
+      "logic",
+      "resources"
+    ],
+    "browserVerification": {
+      "mode": "auto",
+      "timeoutSeconds": 180,
+      "adapter": "computer_use.js"
+    }
+  }
+}

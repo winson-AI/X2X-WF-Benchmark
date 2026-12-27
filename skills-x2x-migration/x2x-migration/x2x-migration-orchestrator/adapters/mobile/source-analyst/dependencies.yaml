@@ -1,0 +1,15 @@
+skills: []
+
+tools:
+  - name: homegraph
+    required: false
+    purpose: 已有 .homegraph 索引时的首选代码关系分析工具，支持 MCP homegraph_explore 和 homegraph 命令行。
+  - name: rg
+    required: false
+    purpose: 快速检索源码、符号、资源及配置，也可使用同等只读检索工具。
+  - name: gradle
+    required: false
+    purpose: 查询实际模块与目标任务，无全局 Gradle 时可通过项目包装器和构建配置识别。
+  - name: python3
+    required: true
+    purpose: 校验迁移产物的结构与语义。

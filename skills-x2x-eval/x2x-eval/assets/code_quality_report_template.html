@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>代码质量与性能评估报告</title>
+<style>
+/* ============ 代码质量报告主题（浅色，自包含；版式与 UI 详细报告同族：
+   同色板/侧栏/徽章/表格/KPI 卡，右上角跨报告入口复用同款固定悬浮高亮样式） ============ */
+:root{--bg:#f5f7fa;--panel:#ffffff;--panel2:#eef2f7;--line:#dfe5ec;--fg:#1c2733;--mut:#5f6b7a;--acc:#2f6fb3;--ok:#0a7d32;--warn:#a8730a;--bad:#c0392b;--na:#8b98a9}
+*{box-sizing:border-box}
+html{scroll-padding-top:58px}          /* 锚点跳转留出 sticky 表头高度，标题不被盖住 */
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--acc)}
+.app{display:grid;grid-template-columns:238px minmax(0,1fr);max-width:1560px;margin:0 auto}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;background:#10223a;border-right:1px solid #1d3b63;padding:20px 12px}
+.side .brand{font-weight:800;font-size:14px;color:#fff;padding:0 8px 4px}
+.side .brand small{display:block;color:#9fb3cc;font-weight:400;font-size:11px;margin-top:2px}
+.side .grp{color:#8fa6c2;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;margin:18px 0 6px;padding:0 8px}
+.side a{display:block;color:#cfe3ff;text-decoration:none;padding:6px 10px;border-radius:7px;font-size:13px;border:1px solid transparent;margin:1px 0}
+.side a:hover{background:#1d3b63}
+.side a.on{background:#1d3b63;border-color:#2f6fb3;color:#fff}
+.side .foot{color:#8fa6c2;font-size:10.5px;padding:16px 8px 0;line-height:1.5}
+.main{min-width:0;padding:24px 28px 70px}
+/* 右上角跨报告入口：与 UI/功能/汇总报告同款（固定悬浮卡片 + 高亮按钮链接） */
+.xlinks{position:fixed;top:14px;right:18px;z-index:80;display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:196px;padding:8px 10px;background:rgba(255,255,255,.95);border:1px solid #c8d6e8;border-radius:12px;box-shadow:0 8px 28px rgba(16,34,58,.16);backdrop-filter:blur(6px)}
+.xlinks .xlt{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#7a8797;text-align:right}
+.xlinks a{display:block;font-size:13px;font-weight:800;color:#0b4f9c;text-decoration:none;padding:5px 10px;border-radius:8px;background:#e8f1ff;border:1px solid #b7d2f5;white-space:nowrap;line-height:1.3}
+.xlinks a:hover{background:#2f6fb3;color:#fff;border-color:#2f6fb3}
+.xlinks .na{display:block;font-size:11.5px;color:#7a8797;padding:4px 10px;border:1px dashed #c8d6e8;border-radius:8px;white-space:nowrap;line-height:1.3}
+header{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:6px}
+h1{font-size:23px;margin:0 0 6px}
+h2{font-size:18px;margin:34px 0 12px;border-left:4px solid var(--acc);padding-left:10px}
+h3{font-size:15px;margin:20px 0 10px;color:#223142}
+.sub{color:var(--mut);font-size:13px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.small{font-size:11.5px}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;margin:2px 4px 2px 0;white-space:nowrap;background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.badge.g{background:rgba(10,125,50,.12);color:#0a7d32;border:1px solid rgba(10,125,50,.32)}
+.badge.r{background:rgba(192,57,43,.10);color:#c0392b;border:1px solid rgba(192,57,43,.30)}
+.badge.b{background:rgba(47,111,179,.10);color:#2f6fb3;border:1px solid rgba(47,111,179,.30)}
+.badge.y{background:rgba(168,115,10,.12);color:#8a5d00;border:1px solid rgba(168,115,10,.32)}
+.badge.n{background:rgba(139,152,169,.14);color:#5f6b7a;border:1px solid rgba(139,152,169,.36)}
+.na{color:var(--na);font-style:italic}
+.ok{color:var(--ok);font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card .k{color:var(--mut);font-size:12px}
+.card .v{font-size:22px;font-weight:700;margin-top:4px}
+.card .n{color:var(--mut);font-size:11px;margin-top:4px}
+/* KPI 双端两行矩阵：列头=指标名（同指标同列索引对齐），行头=源端/目标端 */
+.kpi2{display:grid;grid-template-columns:132px repeat(6,minmax(0,1fr));gap:12px;margin:14px 0;align-items:stretch}
+.kpi2-corner,.kpi2-h{color:var(--mut);font-size:12px;font-weight:600;align-self:end;padding-bottom:2px}
+.kpi2-end{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;font-weight:700;font-size:14px;display:flex;flex-direction:column;justify-content:center}
+.kpi2-end small{color:var(--mut);font-weight:400;font-size:11px;margin-top:4px;word-break:break-all}
+.kpi2 .card .v{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#e9eef5;color:#223142;position:sticky;top:0;font-weight:600;z-index:1;white-space:nowrap}
+tr:nth-child(even) td{background:#fafcff}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.disc{background:rgba(168,115,10,.06);border:1px solid rgba(168,115,10,.30);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:13px}
+.warnbox{background:rgba(168,115,10,.10);border:1px solid rgba(168,115,10,.36);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:13px}
+.formula{background:#f0f4fa;border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-family:ui-monospace,monospace;font-size:12.5px;color:#1f4e79;overflow:auto}
+.kv{display:grid;grid-template-columns:172px minmax(0,1fr);gap:0 10px;font-size:12.5px}
+.kv b,.kv span{padding:3px 0;border-bottom:1px dashed var(--line)}
+.kv b{color:var(--mut);font-weight:600}
+.ev{color:var(--mut);font-size:11.5px;word-break:break-all}
+ul{margin:6px 0 6px 20px;padding:0}
+li{margin:3px 0}
+@media(max-width:980px){.app{display:block}.side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}.main{padding:18px 14px 60px}.xlinks{position:static;width:max-content;margin:0 0 10px auto}.kpi2{overflow-x:auto;grid-template-columns:110px repeat(6,minmax(150px,1fr))}}
+@media print{.side{display:none}.app{display:block}.main{padding:0}.xlinks{display:none}th{position:static}}
+</style></head>
+<body><div class="app">
+<nav class="side">
+  <div class="brand">代码质量与性能<small>x2x-eval · code-quality 报告</small></div>
+  <div class="grp">总览</div>
+  <a href="#kpi">KPI 指标</a>
+  <a href="#a">A. 分母与证据边界</a>
+  <div class="grp">指标</div>
+  <a href="#b">B. 代码质量指标</a>
+  <a href="#c">C. 性能指标</a>
+  <div class="grp">结论</div>
+  <a href="#d">D. 未解决问题</a>
+  <a href="#e">E. 方法与环境</a>
+  <div class="foot">__FOOT_NOTE__</div>
+</nav>
+<main class="main">
+<header>
+  <h1>代码质量与性能评估报告</h1>
+  <div class="sub">__HEADER_META__</div>
+  <div style="margin-top:10px">__HEADER_BADGES__</div>
+__TOP_LINKS__
+</header>
+
+<div id="kpi">__KPI__</div>
+
+<h2 id="a">A. 分母与证据边界</h2>
+__DENOM__
+
+<h2 id="b">B. 代码质量指标</h2>
+__QUALITY__
+
+<h2 id="c">C. 性能指标</h2>
+__PERF__
+
+<h2 id="d">D. 未解决问题与限制</h2>
+__LIMITS__
+
+<h2 id="e">E. 方法与环境</h2>
+__METHOD__
+</main>
+</div>
+<script type="application/json" id="data-island">__DATA_ISLAND__</script>
+</body></html>

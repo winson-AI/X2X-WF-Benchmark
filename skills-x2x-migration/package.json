@@ -1,0 +1,35 @@
+{
+  "name": "harmony-skills-x2x-migration",
+  "version": "1.1.2",
+  "description": "通用源端到目标端迁移，支持 OpenSpec、测试驱动、双端运行取证、迭代修复与独立审计",
+  "keywords": [
+    "harmony-suit-skills",
+    "x2x-migration",
+    "openspec",
+    "sdd",
+    "tdd",
+    "cross-platform",
+    "parity"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://gitcode.com/OpenHarmonyToolkitsPlaza/harmony-skills.git",
+    "directory": "packages/skills-x2x-migration"
+  },
+  "files": [
+    "x2x-migration",
+    "examples",
+    "GUIDANCE.md",
+    "CAPABILITIES.md",
+    "tests",
+    "!**/__pycache__/**",
+    "!**/*.pyc"
+  ],
+  "scripts": {
+    "test": "python3 -B -m unittest discover -s tests",
+    "test:core": "cd tests && python3 -B -m unittest test_router test_route test_governance test_migration_loop test_package test_installed test_detached test_example_boundary test_source_coverage test_interaction_coverage test_behavior_evidence test_replay test_replay_limits test_slice_evidence test_source_integration test_ledger_normalization test_scenario_inputs test_field_checks test_runtime_coverage test_visual_preview test_slice_scenarios test_build_groups test_case_quality test_implementation_trace test_implementation_trace_edges test_scenario_retrospect test_runtime_inventory test_action_evidence test_observation_sources test_delivery_review test_production_binding test_source_plan test_target_plan test_planning test_slice_planning test_planned_observations test_assessment test_runtime_session test_audit_findings test_fidelity_checks test_path_windows",
+    "test:example": "cd tests && python3 -B -m unittest test_x2x test_browser test_run_evidence test_run_scenarios test_build_groups_run test_case_quality_run test_implementation_trace_run test_scenario_retrospect_run test_runtime_inventory_run test_action_evidence_run test_observation_sources_run test_delivery_review_run test_planning_run test_assessment_run test_audit_findings_run test_browser_checkpoints test_fidelity_run test_path_windows_run",
+    "test:installed": "python3 -B -m unittest discover -s tests -p \"test_detached.py\""
+  }
+}

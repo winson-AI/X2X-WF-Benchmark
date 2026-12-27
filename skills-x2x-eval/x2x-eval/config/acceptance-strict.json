@@ -1,0 +1,20 @@
+{
+  "mode": "block",
+  "kappa": 0.6,
+  "boundaryKappa": 0.5,
+  "unresolvedRate": 0.05,
+  "maxDropRate": 0.1,
+  "requirePrevalenceRobust": true,
+  "boundaryPrevalenceCap": 0.85,
+  "prevalenceRobustMetric": "ac1",
+  "prevalenceRobustMin": 0.6,
+  "prevalenceRobustCILower": 0.4,
+  "requireKappaCI": true,
+  "kappaCILower": 0.5,
+  "overallKappaCILower": 0.6,
+  "requireBoundaryMinItems": true,
+  "boundaryMinItems": 20,
+  "boundaryEmptyPolicy": "not-applicable",
+  "requireMetricAgreement": false,
+  "boundaryDefinition": "any-pass"
+}

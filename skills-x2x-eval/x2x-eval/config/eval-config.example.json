@@ -1,0 +1,226 @@
+{
+  "run": {
+    "id": "example",
+    "outputRoot": "./artifacts/example/ends",
+    "evaluationScope": "ui",
+    "intent": "仅评估 UI 还原度",
+    "allowExtraDimensions": false
+  },
+  "externalInputs": {
+    "replayBundle": "./tools/identity.py",
+    "sourceRequestRecord": "./tools/record.mjs",
+    "captureProducer": "./tools/capture.py",
+    "adapterFiles": []
+  },
+  "ends": {
+    "source": {
+      "label": "基线实现",
+      "project": "./projects/source",
+      "componentRoots": [
+        "components"
+      ],
+      "componentExtensions": [
+        ".js",
+        ".ts",
+        ".tsx"
+      ],
+      "inputKey": "data",
+      "receipts": {}
+    },
+    "target": {
+      "label": "待评实现",
+      "project": "./projects/target",
+      "componentRoots": [
+        "components"
+      ],
+      "componentExtensions": [
+        ".js",
+        ".ts",
+        ".tsx"
+      ],
+      "inputKey": "data",
+      "receipts": {}
+    }
+  },
+  "dataContract": {
+    "failClosed": true,
+    "bundle": null,
+    "routeParams": {}
+  },
+  "stateMatrix": [
+    {
+      "page": "page",
+      "state": "initial",
+      "kind": "page",
+      "observeMs": 4000,
+      "interactions": [],
+      "unit": "page"
+    }
+  ],
+  "alignment": {
+    "sourceImmutable": true
+  },
+  "comparabilityGate": {
+    "enabled": true,
+    "requireFixtureBound": true,
+    "requireSizeEqual": true,
+    "requireAfterIdentity": true
+  },
+  "capture": {
+    "enabled": false,
+    "video": {
+      "enabled": false
+    },
+    "dom": {
+      "enabled": false
+    },
+    "viewport": "360x800"
+  },
+  "liveCapture": {
+    "bindings": {
+      "source": {
+        "path": "bindings/source.json",
+        "format": "json"
+      },
+      "target": {
+        "path": "bindings/target.json",
+        "format": "json"
+      }
+    }
+  },
+  "weights": {
+    "composite": {
+      "ssim": 0.3,
+      "dom": 0.25,
+      "layout": 0.25,
+      "interaction": 0.2
+    }
+  },
+  "thresholds": {
+    "ssim": 0.95,
+    "lpips": 0.05,
+    "dom": 0.99,
+    "text": 0.99,
+    "layout": 0.98,
+    "style": 0.98,
+    "interaction": 0.97,
+    "keyPath": 1.0,
+    "pixelmatchWarnRatio": 0.005,
+    "pixelmatchFailRatio": 0.008
+  },
+  "grayBand": {
+    "ssim": [
+      0.85,
+      0.95
+    ]
+  },
+  "functional": {
+    "checklist": null,
+    "routeManifest": {
+      "source": null,
+      "target": null
+    },
+    "cases": null,
+    "tracking": {
+      "mode": "extract",
+      "manifest": null
+    },
+    "inventory": null,
+    "intents": null,
+    "migrationEval": {
+      "fp": null,
+      "tc": null,
+      "trk": null,
+      "report": "report-functional.html",
+      "scope": {
+        "sourceLabel": "基线实现",
+        "targetLabel": "待评实现"
+      },
+      "phaseEvidence": {
+        "baseline": null,
+        "targetInventory": null,
+        "method": "语义级（代码存在+入口可达+可触发）"
+      },
+      "measurement": {
+        "lock": null,
+        "requireLock": true,
+        "evidenceSnapshot": null,
+        "rejudgeDir": null,
+        "rejudgeReport": null,
+        "requireRejudge": true,
+        "multiRun": null,
+        "minRounds": 3,
+        "minConfidence": 0.85,
+        "requireMultiRun": true,
+        "expectedFp": null,
+        "expectedTc": null,
+        "expectedTrk": null,
+        "moduleMap": null,
+        "moduleMapTarget": null,
+        "graphDb": ".homegraph/homegraph.db",
+        "noLexical": false,
+        "graphAnalysisRows": false,
+        "requireCodeGraph": true,
+        "graphContract": null,
+        "requireGraphContract": false,
+        "metricLedger": null,
+        "requireMetricLedger": false,
+        "enumeration": null,
+        "requireEnumeration": true,
+        "featureContract": null,
+        "requireIdentity": true,
+        "crosswalk": null,
+        "requireCrosswalk": true,
+        "previousRound": null,
+        "mode": "acceptance",
+        "formulaVersion": "mv-1"
+      },
+      "acceptance": {
+        "mode": "block",
+        "featureCoverageThreshold": 0.5,
+        "featureKeyCoverage": 1.0,
+        "commonCoreCoverageHigh": 0.7,
+        "weakMappingMassHigh": 0.05,
+        "autoDerivedShareTitle": 0.5,
+        "kappa": 0.6,
+        "boundaryKappa": 0.5,
+        "unresolvedRate": 0.05,
+        "auditErrorRate": 0.05
+      },
+      "stability": {
+        "minRounds": 2,
+        "minDenominator": 20,
+        "tolerance": {
+          "coverageStrict": 0.05,
+          "coverageLoose": 0.05,
+          "behaviorEquivalence": 0.05,
+          "trackingStrict": 0.05,
+          "trackingLoose": 0.05
+        },
+        "maxCv": {
+          "coverageStrict": 0.1,
+          "coverageLoose": 0.1,
+          "behaviorEquivalence": 0.12,
+          "trackingStrict": 0.15,
+          "trackingLoose": 0.15
+        },
+        "minKappa": 0.6,
+        "minBoundaryKappa": 0.5,
+        "maxUnresolved": 0.05,
+        "minEffectiveK": 3,
+        "caliberTolerance": 0.1,
+        "requireEnumeration": true,
+        "requireIdentity": true
+      }
+    }
+  },
+  "perf": {
+    "metrics": [
+      "cold-start",
+      "mem",
+      "cpu"
+    ],
+    "runs": 5,
+    "baseline": null
+  }
+}

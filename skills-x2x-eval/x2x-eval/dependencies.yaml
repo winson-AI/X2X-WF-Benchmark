@@ -1,0 +1,124 @@
+# required 表示所有评估都需要。其他依赖仅在对应功能启用时使用。
+# 清单不执行安装。任务路径、设备和证据由 eval-config.json 提供。
+skills:
+  - name: x2x-capture
+    required: false
+    purpose: 选用同包采集 Hook 时，准备设备与应用并采集状态证据
+
+tools:
+  - name: python3
+    version: ">=3.9"
+    required: true
+    purpose: 运行评估、预检和报告脚本。离线工程卫生示例只用标准库。
+
+  # 录制冻结、组件检查、代码图与项目工具链
+  - {name: node, required: false, purpose: 录制冻结阶段执行请求解码工具，也用于组件引用检查和 TypeScript 加载器}
+  - {name: npm, required: false, purpose: 安装或打包技能及项目依赖}
+  - {name: npx, required: false, purpose: 调用 homegraph 或按需获取代码质量工具，首次执行可能联网}
+  - {name: homegraph, required: false, purpose: 生成组件映射或功能清单所需的代码图，可改用静态分析或导入图谱}
+  - {name: git, required: false, purpose: 检查源码边界、静态对齐版本和变更热点}
+  - {name: tsc, required: false, package: typescript, purpose: 校验 TypeScript 数据样本和项目类型，项目检查需 tsconfig}
+
+  # 仅检查或使用本次声明的通道。设备类型与基线、待评角色无关。
+  - {name: adb, required: false, purpose: 使用 ADB 通道采集、回放或测量性能，支持配置 adbPath}
+  - {name: hdc, required: false, purpose: device_preflight.py 检查 HDC 设备连接}
+  - {name: emulator, required: false, purpose: 设备预检显式允许自动启动时使用已有模拟器}
+  - {name: screenrecord, required: false, location: device, purpose: ADB 设备端录屏，视频采集预检会逐台检查已声明的设备}
+  - {name: ffmpeg, required: false, purpose: 视频抽帧、交互视频计算和预览图生成，Hook 请求录屏时必须提供}
+  - {name: ffprobe, required: false, purpose: 探测视频时长和帧数，Hook 请求录屏时必须提供}
+  - {name: swift, required: false, platform: macOS, purpose: video_metrics.py 缺少 ffmpeg 时借助 AVFoundation 和 AppKit 抽帧，指定标题区域时由 Vision 识别标题}
+
+  # code_quality_metrics.py 按检测项选择工具，缺测项保留原因。
+  - {name: scc, required: false, purpose: 代码规模统计}
+  - {name: tokei, required: false, purpose: 代码规模统计备选}
+  - {name: cloc, required: false, purpose: 代码规模统计备选}
+  - {name: lizard, required: false, purpose: 函数复杂度和长度，结合 Git 记录计算变更热点}
+  - {name: jscpd, required: false, purpose: 重复率和克隆块}
+  - {name: knip, required: false, purpose: 未引用项和依赖检查，需启用 --project-config}
+  - {name: eslint, required: false, purpose: 使用项目规则检查 JS 和 TS}
+  - {name: ruff, required: false, purpose: Python 静态检查}
+  - {name: oxlint, required: false, purpose: JS 和 TS 静态检查备选，使用工具默认规则}
+  - {name: depcruise, required: false, package: dependency-cruiser, purpose: 依赖环与孤立模块}
+  - {name: madge, required: false, purpose: 依赖环检测备选}
+  - {name: semgrep, required: false, purpose: 安全规则扫描，默认规则集可能需要联网}
+  - {name: gitleaks, required: false, purpose: 密钥泄漏检测}
+
+# 按所选步骤叠加依赖。空列表表示该步骤的内置脚本无需额外 Python 包。
+# 外部脚本的运行环境由提供方说明。项目质量工具、设备通道和模型按需另选。
+profiles:
+  offline_hygiene: {tools: [python3], python_groups: []}
+  functional_migration_eval: {tools: [python3], python_groups: []}
+  functional_inventory: {tools: [python3], python_groups: [image_io]}
+  code_quality_metrics: {tools: [python3], python_groups: []}
+  ui_scoring: {tools: [python3], python_groups: [imaging]}
+  full_preflight: {tools: [python3], python_groups: [imaging]}
+  regression_tests: {tools: [python3], python_groups: [imaging]}
+  freeze: {tools: [python3, node], python_groups: []}
+  capture: {tools: [python3], python_groups: [image_io]}
+  homegraph: {tools: [python3, node, npx, homegraph], python_groups: []}
+
+# packages 使用 pip 发行名。各组按需叠加，模型权重需单独准备。
+python_groups:
+  image_io:
+    packages: [numpy, Pillow]
+    purpose: functional_inventory.py 和 eval_driver.py 加载公共模块 eval_lib.py 时需要。
+  imaging:
+    packages: [numpy, scipy, Pillow]
+    purpose: UI 像素、结构和图像处理。preflight.py 完整环境预检将这三项列为必需。
+  lpips:
+    packages: [torch, lpips]
+    weights: [AlexNet]
+    purpose: LPIPS 感知距离。首次加载可能下载权重。
+  dists:
+    packages: [torch, torchvision]
+    weights: [dists-weights.pt, vgg16-397923af.pth]
+    purpose: DISTS 结构与纹理距离。默认从 Torch Hub 的 checkpoints 目录读取权重。
+  clip:
+    packages: [torch, open_clip_torch]
+    weights: ["ViT-B-32 (openai)"]
+    purpose: CLIP 图像语义相似度，使用本地检查点。
+  clip_cache:
+    packages: [huggingface_hub]
+    purpose: 未指定 CLIP 文件且本地 clip 目录未命中时，查询 Hugging Face 本地缓存。
+  ocr:
+    platform: macOS
+    packages: [ocrmac, Pillow]
+    purpose: 截图文字识别。可通过 --ocr-venv 指定同时安装两者的 Python 解释器。
+
+platform_features:
+  fcntl.flock: live_capture_lib.py 多进程合并写入同一清单时需要文件锁，不支持时该操作会失败。
+
+node_modules:
+  esbuild:
+    purpose: ts_esbuild_loader.mjs 加载项目 TypeScript 文件，优先使用显式路径或项目依赖。
+
+# 供 preflight.py --inputs-only --stage 使用。启用 capture.hook 时替代 captureProducer。
+stages:
+  offline: []
+  identity: [replayBundle]
+  freeze: [sourceRequestRecord, replayBundle]
+  capture: [captureProducer]
+  adapters: [adapterFiles]
+
+externalInputs:
+  replayBundle: 提供请求身份校验与冻结、验证能力的 Python 模块
+  sourceRequestRecord: 提供 decode 和 freeze-input 子命令的 Node.js 脚本
+  captureProducer: 视频或 DOM 采集所用的 Python 脚本，也可由 capture.producer 指定
+  adapterFiles: 项目适配器、启动器或探针的非空文件路径列表
+
+# 可选覆盖项。仅列出用途，不在包内保存本机路径、凭据或外部命令。
+environment:
+  PATH: 本机可执行文件搜索路径
+  ANDROID_HOME: 设备预检查找 SDK 的候选根目录
+  ANDROID_SDK_ROOT: 设备预检查找 SDK 的候选根目录
+  X2X_EVAL_ADB: live_capture_lib.py 使用的 adb 可执行文件
+  NODE_ESBUILD_PATH: esbuild 的 JavaScript 入口文件
+  X2X_EVAL_TSC: fixture_typecheck.py 自测使用的 tsc 路径
+  X2X_EVAL_DISTS_WEIGHTS: DISTS 权重文件，VGG16 权重仍从 Torch Hub 缓存读取
+  X2X_EVAL_CLIP_WEIGHTS: CLIP 检查点文件或含 .pt 文件的目录
+  XDG_CACHE_HOME: CLIP 本地缓存根目录，未设置时使用 ~/.cache
+  X2X_EVAL_HDRVDP2_CMD: "可信的 HDR-VDP-2 命令模板，接收 {a} 和 {b}，标准输出末行为数值"
+  X2X_EVAL_MLLM_JUDGE_CMD: "可信的多模态评审命令模板，接收 {a} 和 {b}，标准输出末行为含 score 和 verdict 的 JSON"
+  X2X_EVAL_MODEL: 静态对齐时记录的模型标识
+  X2X_EVAL_ART: p2_kit.py 的证据根目录，默认使用当前工作目录
+  X2X_EVAL_ROUND: p2_kit.py 的评估轮次标识

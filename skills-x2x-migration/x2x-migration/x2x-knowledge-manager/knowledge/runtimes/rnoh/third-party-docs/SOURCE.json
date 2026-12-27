@@ -1,0 +1,130 @@
+{
+  "source_url": "https://gitcode.com/CPF-RN/usage-docs",
+  "commit": "37f91b68838de71dbe58911734f245b093f1a4ac",
+  "branch": "master",
+  "snapshot_date": "2026-11-05",
+  "license": "Apache-2.0",
+  "scope": "Compact official Harmony package-mapping index plus eight locally summarized adaptation notes; no full API manuals, JS/RNJS reuse handbooks or images",
+  "network_used_for_compaction": false,
+  "upstream_catalog": {
+    "path": "README.md",
+    "sha256": "5a311c6162d0233587db947485710561f2e95f6857e1d31e4e5f1e7491939d20",
+    "section": "RNOH 三方库总览",
+    "mapping_rows": 290
+  },
+  "changes": [
+    "Extracted only package names and RN support columns from official Harmony mapping table; omitted unrelated introduction, JS/RNJS reuse lists, descriptions and remote links.",
+    "Summarized eight library documents into local adaptation notes; they are not verbatim upstream manuals.",
+    "Added clearly version-scoped local WorkNotes integration observations; build completion does not imply runtime parity.",
+    "No images, online badges, templates, demos or full upstream document tree included."
+  ],
+  "files": {
+    "LICENSE": {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "source_paths": [
+        "LICENSE"
+      ],
+      "source_sha256": {
+        "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    },
+    "README.md": {
+      "sha256": "5f716168c393a1c0b3635af4edb8d2df5bdb4247d707a0207b790b87a1026d17",
+      "bytes": 28913,
+      "source_paths": [
+        "README.md"
+      ],
+      "source_sha256": {
+        "README.md": "5a311c6162d0233587db947485710561f2e95f6857e1d31e4e5f1e7491939d20"
+      }
+    },
+    "index.md": {
+      "sha256": "e72557b6cf85e94bc917af9890947a0b2b7e2dccb0d06417ddbd2e675fd22b0d",
+      "bytes": 1771,
+      "generated_locally": true
+    },
+    "zh-cn/react-native-gesture-handler.md": {
+      "sha256": "0de33859ce7d8239558676eb4e4a652b7dca8bfafe35012b68eb25c002dcc8d5",
+      "bytes": 1128,
+      "source_paths": [
+        "zh-cn/react-native-gesture-handler.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-native-gesture-handler.md": "bbc7446bda9906e7eca145f5d9b5e5acef6bcf4cf2b36926c849bacc65cc73c2"
+      }
+    },
+    "zh-cn/react-native-mmkv.md": {
+      "sha256": "8e9c4c3ec1c10460c4eceaf5b737e893cd950f2a7e525cbc512ac94e69c5ef20",
+      "bytes": 1153,
+      "source_paths": [
+        "zh-cn/react-native-mmkv.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-native-mmkv.md": "6551b8220964950be266eab3546ae1a4450168a680aca3ac0de84cc58bd76ef2"
+      }
+    },
+    "zh-cn/react-native-reanimated.md": {
+      "sha256": "a1affa8463cc226facf92260d7349b51b55f9e4b7b2f039fc3500b65dad730f1",
+      "bytes": 1050,
+      "source_paths": [
+        "zh-cn/react-native-reanimated.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-native-reanimated.md": "17a51e0d7128eea1ee4850294701a208ab472d1cdc90859727c7f03993e3d2c1"
+      }
+    },
+    "zh-cn/react-native-safe-area-context.md": {
+      "sha256": "b46244b178040e14a59041066e2c0767d5c8db3c4c1b767bd4a9725ea40487ad",
+      "bytes": 1094,
+      "source_paths": [
+        "zh-cn/react-native-safe-area-context.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-native-safe-area-context.md": "2b3fb497e9a68f875e29b5b3abb5b4d39921a5975c150f52704d769628f7504f"
+      }
+    },
+    "zh-cn/react-native-screens.md": {
+      "sha256": "7d74d349b137a24bbde220890a8cf401c9bcca9c82fad07fa9f5144369d4f7c3",
+      "bytes": 1161,
+      "source_paths": [
+        "zh-cn/react-native-screens.md",
+        "zh-cn/react-native-ohos-react-native-screens.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-native-screens.md": "41acec57ac60f5fe1d242ad01e6bbba86d7bd664971592d73d439da869cb863b",
+        "zh-cn/react-native-ohos-react-native-screens.md": "d8d037de43825ea71e88e4c4adce4023c1b2bd3b383a43eb9c71a64aa8bf09d4"
+      }
+    },
+    "zh-cn/react-native-svg.md": {
+      "sha256": "09a0c50e4a33001bf8267ada678f953daca55e4256671fe7f471ef20db842292",
+      "bytes": 984,
+      "source_paths": [
+        "zh-cn/react-native-svg.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-native-svg.md": "dd0de0a593abb7d08514ea6d834be8e38f7e8bf372614a5b361ae3e71c7e08c4"
+      }
+    },
+    "zh-cn/react-native-vector-icons.md": {
+      "sha256": "9e6d923a38b07c582240e43461d4ca8f5460153ad2f702261df0bd0759ab4ab0",
+      "bytes": 1137,
+      "source_paths": [
+        "zh-cn/react-native-vector-icons.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-native-vector-icons.md": "faf83944873dcd62ba8bbad545805b08d25388434f70d198c7b1372b88b3b769"
+      }
+    },
+    "zh-cn/react-navigation-native-stack.md": {
+      "sha256": "aded6b55e7c05c92c071e6dc54941d72e36c66ed7c685f612a5a383a58ad27d4",
+      "bytes": 1106,
+      "source_paths": [
+        "zh-cn/react-navigation-native-stack.md"
+      ],
+      "source_sha256": {
+        "zh-cn/react-navigation-native-stack.md": "c4895fe23d917a3024887e9b5c8f2397fdbc10f91309f363b6a080eb248c14ff"
+      }
+    }
+  }
+}

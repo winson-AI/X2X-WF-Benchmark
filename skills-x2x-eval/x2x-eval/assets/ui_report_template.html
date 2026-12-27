@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>双端 UI 还原度评估报告__RUN_SUFFIX__</title>
+<style>
+/* ============ UI 详细报告主题（浅色，自包含；与汇总 dashboard 同族语义） ============ */
+:root{--bg:#f5f7fa;--panel:#ffffff;--panel2:#eef2f7;--line:#dfe5ec;--fg:#1c2733;--mut:#5f6b7a;--acc:#2f6fb3;--ok:#0a7d32;--warn:#a8730a;--bad:#c0392b;--na:#8b98a9}
+*{box-sizing:border-box}
+html{scroll-padding-top:58px}          /* 锚点跳转留出 sticky 子导航高度，标题不被盖住 */
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--acc)}
+.app{display:grid;grid-template-columns:238px minmax(0,1fr);max-width:1560px;margin:0 auto}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;background:#10223a;border-right:1px solid #1d3b63;padding:20px 12px}
+.side .brand{font-weight:800;font-size:14px;color:#fff;padding:0 8px 4px}
+.side .brand small{display:block;color:#9fb3cc;font-weight:400;font-size:11px;margin-top:2px}
+.side .grp{color:#8fa6c2;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;margin:18px 0 6px;padding:0 8px}
+.side a{display:block;color:#cfe3ff;text-decoration:none;padding:6px 10px;border-radius:7px;font-size:13px;border:1px solid transparent;margin:1px 0}
+.side a:hover{background:#1d3b63}
+.side a.on{background:#1d3b63;border-color:#2f6fb3;color:#fff}
+.side .foot{color:#8fa6c2;font-size:10.5px;padding:16px 8px 0;line-height:1.5}
+.main{min-width:0;padding:24px 28px 70px}
+.xlinks{position:fixed;top:14px;right:18px;z-index:80;display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:196px;padding:8px 10px;background:rgba(255,255,255,.95);border:1px solid #c8d6e8;border-radius:12px;box-shadow:0 8px 28px rgba(16,34,58,.16);backdrop-filter:blur(6px)}
+.xlinks .xlt{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#7a8797;text-align:right}
+.b4-row{border:1px solid #d7e5f7;border-radius:6px;padding:4px 8px;margin:4px 0;background:#fbfdff}
+.xlinks a{display:block;font-size:13px;font-weight:800;color:#0b4f9c;text-decoration:none;padding:5px 10px;border-radius:8px;background:#e8f1ff;border:1px solid #b7d2f5;white-space:nowrap;line-height:1.3}
+.xlinks a:hover{background:#2f6fb3;color:#fff;border-color:#2f6fb3}
+.xlinks .na{display:block;font-size:11.5px;color:#7a8797;padding:4px 10px;border:1px dashed #c8d6e8;border-radius:8px;white-space:nowrap;line-height:1.3}
+header.top{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:6px}
+h1{font-size:23px;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 12px;border-left:4px solid var(--acc);padding-left:10px}
+.sec-cap{font-size:12.5px;font-weight:500;color:var(--mut);margin-left:6px;white-space:normal}
+h3{font-size:15px;margin:20px 0 10px;color:#223142}
+h4{color:#223142}
+.sub{color:var(--mut);font-size:13px}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;margin:2px 4px 2px 0;white-space:nowrap}
+.badge.g{background:rgba(10,125,50,.12);color:#0a7d32;border:1px solid rgba(10,125,50,.32)}
+.badge.r{background:rgba(192,57,43,.10);color:#c0392b;border:1px solid rgba(192,57,43,.30)}
+.badge.b{background:rgba(47,111,179,.10);color:#2f6fb3;border:1px solid rgba(47,111,179,.30)}
+.badge.y{background:rgba(168,115,10,.12);color:#8a5d00;border:1px solid rgba(168,115,10,.32)}
+.badge.n{background:rgba(139,152,169,.14);color:#5f6b7a;border:1px solid rgba(139,152,169,.36)}
+.na{color:var(--na);font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.small{font-size:11.5px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 1px 2px rgba(16,34,58,.03)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card .k{color:var(--mut);font-size:12px}
+.card .v{font-size:22px;font-weight:700;margin-top:4px}
+.card .h{color:var(--mut);font-size:11px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#e9eef5;color:#223142;position:sticky;top:0;font-weight:600;z-index:1;white-space:nowrap}
+tr:nth-child(even) td{background:#fafcff}
+.scroll{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.scroll table{margin:0}
+#pair table,#ev-overview table{min-width:940px}
+.evrow td,.evrow th{white-space:normal}
+.kv{display:flex;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.kv span{color:var(--mut);min-width:150px}
+.kv b{font-weight:600}
+figure{margin:8px 0;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:6px 10px;color:var(--mut);font-size:11.5px;background:var(--panel2)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+/* ============ UI 四列对比（源 / 目标 / 差异热力 / 叠加黄线） ============ */
+.cmp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start;margin:10px 0}
+.cmp4-col{min-width:0}
+.cmp4-col>img{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:#000}
+.cmp4-cap{font-size:11.5px;color:var(--mut);margin:0 0 5px;min-height:2.7em;line-height:1.45}
+.cmp4-meta{font-size:10.5px;color:var(--mut);margin:4px 0 0;word-break:break-all;font-variant-numeric:tabular-nums}
+.ov-stage{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:#000;cursor:ew-resize;touch-action:none;user-select:none}
+.ov-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.ov-line{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#ffcf00;box-shadow:0 0 8px rgba(0,0,0,.65);pointer-events:none}
+.ov-chip{position:absolute;top:5px;font-size:9.5px;padding:1px 5px;border-radius:4px;background:rgba(8,16,28,.72);color:#fff;pointer-events:none}
+.ov-chip.left{left:5px}.ov-chip.right{right:5px}
+.ov-pos{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:9.5px;padding:1px 6px;border-radius:4px;background:rgba(8,16,28,.72);color:#ffd76a;pointer-events:none;font-variant-numeric:tabular-nums}
+.ic{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+.ic-h{color:var(--acc);margin-bottom:8px;word-break:break-all}
+.video-toolbar{display:flex;gap:6px;flex-wrap:wrap;padding:10px}
+.video-toolbar button{padding:5px 9px;border:1px solid #97a7b9;border-radius:5px;cursor:pointer}
+.video-toolbar+.pair video{max-height:65vh}
+video{width:100%;max-height:300px;background:#000;border-radius:6px}
+.note{background:rgba(47,111,179,.06);border:1px solid rgba(47,111,179,.24);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13px}
+.disc{background:rgba(168,115,10,.06);border:1px solid rgba(168,115,10,.30);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:13px}
+.formula{background:#f0f4fa;border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-family:ui-monospace,monospace;font-size:12.5px;color:#1f4e79;overflow:auto}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:11.5px;margin:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+input.f,select.f{background:#fff;border:1px solid var(--line);color:var(--fg);padding:7px 10px;border-radius:7px;width:260px;font-size:13px}
+select.f{width:auto;padding:5px 8px}
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.tab{cursor:pointer;padding:5px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);font-size:12.5px}
+.tab.on{background:rgba(47,111,179,.16);border-color:var(--acc);color:#1f5a94}
+/* ============ 子导航（section 内锚点 chips；长区块快速跳转，数据再多也不超页面宽） ============ */
+.subnav{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px;padding:7px 0;border-bottom:1px dashed var(--line);position:sticky;top:0;z-index:6;background:var(--bg)}
+.subnav .chip{display:inline-block;padding:4px 11px;border:1px solid #b7d2f5;border-radius:14px;background:#e8f1ff;color:#0b4f9c;text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap}
+.subnav .chip:hover{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* 空桶 chip：本轮该分类为 0（分类仍在场，只是无样例），不可点 */
+.subnav .chip.off{background:var(--panel2);color:var(--na);border-color:var(--line);cursor:default}
+.subnav .chip.off:hover{background:var(--panel2);color:var(--na);border-color:var(--line)}
+/* 节内二级 chips（如 B.2 类型分组）：不参与 sticky，避免与 section 级子导航重叠/遮住标题 */
+.subnav.sub{position:static;top:auto;z-index:auto;background:transparent;border-bottom:none;padding:0;margin:2px 0 6px}
+.sec table{table-layout:auto}
+.sec img{max-width:100%}
+.legend{font-size:12px;color:var(--mut);margin:6px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:0 0 10px}
+.kpi-grp{margin:16px 0 10px}
+.kpi-grp:first-child{margin-top:6px}
+.kpi-row-label{font-size:12.5px;font-weight:700;color:#223142;margin:0 0 7px;letter-spacing:.02em}
+.kpi-row-label small{color:var(--mut);font-weight:500;margin-left:8px}
+.kpi-legend{margin:10px 0 0;background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:8px 14px}
+.kpi-legend summary{cursor:pointer;font-weight:700;color:#223142;font-size:13px}
+.kpi-legend table{margin-top:8px}
+.kpi-c{background:linear-gradient(160deg,rgba(47,111,179,.07),rgba(255,255,255,.6));border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.kpi-c .k{color:var(--mut);font-size:11.5px}
+.kpi-c .v{font-size:25px;font-weight:800;margin-top:2px;letter-spacing:-.02em;line-height:1.2}
+/* 多值卡（如单元分布）：值改为紧凑多行条目，避免大字号把「card 2 · group 1 …」撑成多屏 */
+.kpi-c .v .uv{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;font-size:13.5px;font-weight:700;letter-spacing:0;line-height:1.55;font-variant-numeric:tabular-nums}
+.kpi-c .v .uv b{font-weight:800;color:#223142;margin-right:2px}
+.kpi-c .v .uv span{white-space:nowrap}
+.kpi-c .h{color:var(--mut);font-size:10.8px;margin-top:5px;line-height:1.4}
+/* 粒度分桶行（像素+DOM 第三行）：紧凑卡——label/值/hint 均小于普通 KPI 卡，避免三桶撑臃总览 */
+.kpi.gran{grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin-bottom:6px}
+.gran-c{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.gran-c .k{color:var(--fg);font-size:12px;font-weight:700}
+.gran-c .v{font-size:14px;font-weight:800;margin-top:3px;letter-spacing:0;line-height:1.4;font-variant-numeric:tabular-nums}
+.gran-c .v em{font-style:normal;color:var(--mut);font-weight:600;font-size:11.5px;margin:0 4px}
+.gran-c .v .vd{font-size:11px;font-weight:700;color:var(--mut);margin-top:2px;letter-spacing:.02em}
+.gran-c .v .vd b{font-weight:800}
+.gran-c .h{color:var(--mut);font-size:10px;margin-top:2px;line-height:1.35}
+.index{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0 2px}
+.index a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;color:var(--fg);font-size:12.5px}
+.index a:hover{border-color:var(--acc)}
+.index b{color:var(--acc)}
+.concl{border-radius:12px;padding:16px 18px;border:1px solid rgba(192,57,43,.35);background:linear-gradient(160deg,rgba(192,57,43,.06),rgba(192,57,43,.01));margin:14px 0}
+.concl .big{font-size:17px;font-weight:800;color:#a93226;margin-bottom:8px}
+.concl ul{margin:6px 0 0}
+footer{color:var(--mut);font-size:12px;text-align:center;margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+ul,ol{padding-left:22px}
+@media(max-width:980px){
+  .two,.pair,.pair4{grid-template-columns:1fr}
+  .cmp4{grid-template-columns:1fr 1fr}
+  .app{display:block}
+  .side{position:static;height:auto;border-right:none;border-bottom:1px solid #1d3b63}
+  .main{padding:18px 14px 60px}
+  .xlinks{position:static;width:max-content;margin:0 0 10px auto}
+  header.top{padding-right:0}
+}
+@media(min-width:981px){header.top{padding-right:232px}}
+@media print{
+  .side{display:none}
+  .app{display:block}
+  .main{padding:0}
+  .xlinks{display:none}
+  header.top{padding-right:0}
+  .scroll{max-height:none;overflow:visible}
+  th{position:static}
+}
+</style></head>
+<body><div class="app">
+<nav class="side" id="nav">
+  <div class="brand">x2x-eval · UI 还原度<small>UI 维度详细报告 · 诊断交付</small></div>
+  <div class="grp">区块导航</div>
+  <a href="#kpi" class="on">评估指标总览</a>
+  <a href="#honest">A · 诚实交付声明</a>
+  <a href="#pair">B · 匹配比对</a>
+  <a href="#ev-overview">C · 评估依据</a>
+  <a href="#lim">D · 口径与限制</a>
+  <a href="#issues">E · 未解决问题</a>
+  <div class="foot">结构 / 布局样式 / 像素感知 / 交互后状态<br>诊断分不冒充验收<br>缺失维度保留 N/A</div>
+</nav>
+<main class="main">
+__TOP_LINKS__
+<header class="top">
+  <h1>双端 UI 还原度评估报告__RUN_SUFFIX__</h1>
+  <div class="sub">run.id <b class="mono">__RUN_ID__</b> · 范式 <b>__PARADIGM__</b> ·
+  评估范围 <b>__EVAL_SCOPE__</b> ·
+  源端 <b>__SRC_LABEL__</b> · 目标端 <b>__TGT_LABEL__</b> ·
+  冻结 dataKey <b class="mono small">__DATA_KEY_SHORT__</b></div>
+  <div style="margin-top:10px">__BADGES__</div>
+</header>
+
+<h2 style="margin:22px 0 6px">评估指标总览</h2>
+<div id="kpi">__KPI__</div>
+
+<div class="disc"><b>阅读须知：</b>本报告只覆盖 <b>UI 还原度维度</b>（结构 / 布局样式 / 像素感知 / 交互后状态）。
+__CROSS_LINKS__
+UI 分数紧邻 <b>__DENOM_LABEL__</b> 披露；诚实交付边界（保留分母 / 不编造 / 不补造 / 不冒充验收）见
+<a href="#honest">A · 诚实交付声明</a>，未解决问题随分披露见 <a href="#issues">E · 未解决问题</a>。</div>
+__KPI_LEGEND__
+
+__HONEST__
+
+<!-- ============ UI 主体：匹配对 + 三粒度 + 证据 ============ -->
+__UI_BODY__
+
+<!-- ============ 数据契约与证据 ============ -->
+__EVIDENCE__
+
+<!-- ============ 口径与限制 ============ -->
+__LIMITS__
+
+<!-- ============ 未解决问题 ============ -->
+__ISSUES__
+
+<footer>x2x-eval · UI 维度详细报告（自包含 HTML：图片/视频均 base64 内嵌，无外链、无运行时依赖） ·
+生成脚本 build_report_ui.py + ui_report_template.html（统一格式） ·
+源数据 ends/* / metrics/* / receipts/* · 诊断用途，非验收结论</footer>
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.video-toolbar').forEach(function(bar){
+  var clips = bar.nextElementSibling.querySelectorAll('video');
+  bar.addEventListener('click', function(event){
+    var button = event.target.closest('button');
+    if (!button) return;
+    var times = button.getAttribute('data-video-seek');
+    clips.forEach(function(clip, i){
+      clip.pause();
+      if (times) {
+        clip.currentTime = Math.max(0, Number(times.split(',')[i])/1000 - 0.2);
+        clip.play().catch(function(){ /* Native player controls remain available. */ });
+      }
+    });
+  });
+});
+/* ---- 四列对比：叠图内拖动黄线（pointer/touch；1–99% clamp） ---- */
+function mdeOv(stage, ev){
+  if (ev && ev.preventDefault) ev.preventDefault();
+  var rect = stage.getBoundingClientRect();
+  function apply(clientX){
+    var pct = (clientX - rect.left) / Math.max(1, rect.width) * 100;
+    pct = Math.max(1, Math.min(99, pct));
+    var mask = stage.querySelector('.ov-b'), line = stage.querySelector('.ov-line'), pos = stage.querySelector('.ov-pos');
+    if (mask) mask.style.clipPath = 'inset(0 0 0 ' + pct + '%)';
+    if (line) line.style.left = pct + '%';
+    if (pos) pos.textContent = '分割 ' + Math.round(pct) + '%';
+  }
+  apply(ev ? ev.clientX : rect.left + rect.width / 2);
+  function move(e){ apply(e.clientX); }
+  function up(){
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+  }
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+/* 叠加层克隆第①②列 src，避免同一 base64 在 HTML 中重复内嵌；脚本不可用时只影响叠加层 */
+function initCmp4(){
+  try{
+    document.querySelectorAll('.cmp4').forEach(function(c){
+      var imgs = c.querySelectorAll('.cmp4-col > img');
+      var oa = c.querySelector('.ov-a'), ob = c.querySelector('.ov-b');
+      if (imgs[0] && oa) oa.setAttribute('src', imgs[0].getAttribute('src'));
+      if (imgs[1] && ob) ob.setAttribute('src', imgs[1].getAttribute('src'));
+    });
+  }catch(e){/* non-fatal: 叠加层仅交互增强 */}
+}
+let DATA=[];
+try{ DATA = __DATA_JSON__; }catch(e){ DATA=[]; }  /* 直接预览模板时占位符为未定义标识符，兜底为空数组 */
+let curF='all', curQ='';
+const body=document.getElementById('pbody'), info=document.getElementById('pinfo');
+function cell(v){return v===null||v===undefined?'<span class="na">—（未采集）</span>':(typeof v==='number'?v.toFixed(4):String(v).replace(/</g,'&lt;'));}
+function vdCell(v){return v?('<span style="color:'+(v==='PASS'?'#0a7d32':v==='WARN'?'#8a5d00':'#c0392b')+';font-weight:700">'+v+'</span>'):'<span class="na">—</span>';}
+function render(){
+  if(!body||!info)return;
+  const q=curQ.toLowerCase();
+  const rows=DATA.filter(r=>(curF==='all'||(curF==='frozen'&&r.prov==='frozen')||(curF==='synthetic'&&r.prov==='synthetic')||(curF==='dynamic'&&r.dyn==='dynamic')||(curF==='SCORED'&&r.status&&r.status.startsWith('SCORED')))
+    && (!q || (r.id+' '+r.comp+' '+r.v).toLowerCase().includes(q)));
+  const lim=Math.min(rows.length,120);
+  let h='';
+  if(!rows.length){
+    h=`<tr><td colspan=15 class="na">无场景数据：ui-scores.json 未生成（待运行 ui_scores.py；场景分母保留，不剔除）</td></tr>`;
+  }
+  for(let i=0;i<lim;i++){const r=rows[i];
+    h+=`<tr><td class="mono small">${r.id}</td><td>${vdCell(r.vd)}</td><td>${r.prov==='frozen'?'<span style="color:#0a7d32">frozen</span>':'<span style="color:#8a5d00">synthetic</span>'}</td><td>${r.dyn}</td>`
+      +`<td class="na">—（未采集）</td><td class="na">—（未采集）</td><td class="na">—（未采集）</td><td class="na">—（未采集）</td>`
+      +`<td>${cell(r.sp)}</td><td class="na">—（未采集）</td><td>${cell(r.st)}</td><td>${cell(r.sps)}</td>`
+      +`<td class="mono small">双端隔离宿主</td><td class="mono small">${r.rcpt||'—（无注入回执·留分母）'}</td>`
+      +`<td>${r.status==='N/A'?'<span class="na">N/A · 留分母</span>':r.status}</td></tr>`;
+  }
+  body.innerHTML=h;
+  info.textContent=`显示 ${lim} / ${rows.length} 行（过滤后）· 全量 ${DATA.length} 场景 · 证据列未采集者一律留分母 N/A`;
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');curF=t.dataset.f;render();}));
+const qel=document.getElementById('q');
+if(qel)qel.addEventListener('input',e=>{curQ=e.target.value;render();});
+render();
+initCmp4();
+/* ---- B.4 低分筛选：组合条件列表（行 = And/Or + 指标 + 大于/小于 + 阈值）+「确定」应用。
+   首行为汇总展示行：点击「确定」后回显组合表达式与命中数，下方截图按组合条件过滤。
+   求值：AND 优先于 OR（连续「且」为一组、组间「或」）；缺指标数据的行按不满足计并披露。
+   指标全集来自 #b4-rows 的 data-registry（生成器全量下发，含方向/默认阈值）；初始条件来自
+   data-conditions（report.lowScoreFilter.conditions）。无 data-registry 时回退
+   读取旧 #b4-metric 的 option。 */
+(function(){
+  var rows=document.getElementById('b4-rows'), summary=document.getElementById('b4-summary'),
+      applyBtn=document.getElementById('b4-apply');
+  if(!rows) return;
+  var items=[].slice.call(document.querySelectorAll('.b4-item'));
+  var ATTR={ssim:'ssim',pixelmatch_ratio:'pmr',s_pixel:'sp'};
+  function registry(){
+    var raw=rows.getAttribute('data-registry');
+    if(raw){ try{ var d=JSON.parse(raw); if(d&&d.length) return d; }catch(e){} }
+    var out=[], sel=document.getElementById('b4-metric');      /* 读取选项列表 */
+    if(sel && sel.options){
+      [].slice.call(sel.options).forEach(function(o){
+        out.push({id:o.value,label:o.textContent.replace(/（[^）]*）$/,''),
+                  dir:o.getAttribute('data-dir')||'lt',dflt:parseFloat(o.getAttribute('data-default'))||0});
+      });
+    }
+    return out.length?out:[{id:'ssim',label:'SSIM',dir:'gt',dflt:0.85}];
+  }
+  function reg(m){ var R=registry(); return R.filter(function(r){return r.id===m;})[0]||R[0]; }
+  function val(el,m){
+    var raw=el.getAttribute('data-'+m);
+    if(raw===null) raw=el.getAttribute('data-'+(ATTR[m]||m));
+    return parseFloat(raw);
+  }
+  function rowOf(el){
+    var m=el.querySelector('.b4-m'), d=el.querySelector('.b4-dir'), t=el.querySelector('.b4-thr'),
+        c=el.querySelector('.b4-conn');
+    return {metric:m?m.value:'ssim', op:d?d.value:'lt', thr:t?parseFloat(t.value):NaN,
+            conn:c?c.value:'and'};
+  }
+  function condOk(el,c){
+    var v=val(el,c.metric);
+    if(isNaN(v)||isNaN(c.thr)) return false;
+    return c.op==='lt' ? (v<c.thr) : (v>c.thr);
+  }
+  function exprStr(conds){
+    return conds.map(function(c,i){
+      var r=reg(c.metric);
+      return (i? (c.conn==='or'?' 或 ':' 且 ') : '')
+        + r.label + (c.op==='lt'?'<':'>') + (isNaN(c.thr)?'…':c.thr);
+    }).join('') || '（无条件）';
+  }
+  function apply(){
+    var conds=[].slice.call(rows.querySelectorAll('.b4-row')).map(function(el){return rowOf(el);});
+    var shown=0, missing=0;
+    if(conds.length){
+      var groups=[[conds[0]]];
+      for(var i=1;i<conds.length;i++){
+        if(conds[i].conn==='and') groups[groups.length-1].push(conds[i]);
+        else groups.push([conds[i]]);
+      }
+      items.forEach(function(el){
+        var ok=false, miss=false;
+        groups.forEach(function(g){
+          var gok=true;
+          g.forEach(function(c){
+            if(isNaN(val(el,c.metric))){ miss=true; gok=false; }
+            else if(!condOk(el,c)) gok=false;
+          });
+          if(gok) ok=true;
+        });
+        el.style.display = ok ? '' : 'none';
+        if(ok) shown++;
+        if(miss) missing++;
+      });
+    } else { items.forEach(function(el){el.style.display='';}); shown=items.length; }
+    /* 卡片首行指标段跟随筛选器首行指标实时改写（指标=该状态真实值，缺数据显示 N/A） */
+    if(conds.length){
+      var hm0 = reg(conds[0].metric);
+      var seen = {}, metrics = [];
+      conds.forEach(function(c){ if(!seen[c.metric]){ seen[c.metric]=1; metrics.push(c.metric); } });
+      items.forEach(function(el){
+        var hm = el.querySelector('.b4-hm');
+        if(!hm) return;
+        /* 筛选器全部条件指标按真实数据展示（条件顺序去重；缺数据显示 N/A） */
+        hm.textContent = metrics.map(function(m){
+          var v = val(el, m);
+          return reg(m).label + '=' + (isNaN(v) ? 'N/A' : v);
+        }).join(' · ');
+      });
+    }
+    if(summary) summary.textContent = '当前筛选：' + exprStr(conds).replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+      + ' · 展示 ' + shown + '/' + items.length
+      + (missing ? '（' + missing + ' 个候选缺部分指标数据，缺数据条件按不满足计）' : '');
+  }
+  function mkRow(c, first){
+    var R=registry(), d=document.createElement('div');
+    d.className='b4-row';
+    /* 行布局：一个条件一行——[且/或] [指标] [大于/小于] [阈值] [移除] 同行排列 */
+    d.innerHTML = (first?'':'<select class="f b4-conn"><option value="and">且(And)</option><option value="or"'
+      + (c.conn==='or'?' selected':'') + '>或(Or)</option></select> ')
+      + '<select class="f b4-m">' + R.map(function(r){
+        return '<option value="'+r.id+'"'+(r.id===c.metric?' selected':'')+'>'+r.label+'</option>';
+      }).join('') + '</select> '
+      + '<select class="f b4-dir"><option value="lt"'+(c.op==='lt'?' selected':'')+'>小于阈值</option>'
+      + '<option value="gt"'+(c.op==='gt'?' selected':'')+'>大于阈值</option></select> '
+      + '<input class="f b4-thr" type="number" step="0.001" value="'
+      + (isNaN(c.thr)?reg(c.metric).dflt:c.thr)+'"> <span class="small">阈值</span> '
+      + (first?'':'<button type="button" class="f b4-del">移除</button>');
+    rows.appendChild(d);
+    return d;
+  }
+  function addRow(c, first){ return mkRow(c || {metric:registry()[0].id, op:registry()[0].dir, thr:registry()[0].dflt, conn:'and'}, first); }
+  var init=JSON.parse(rows.getAttribute('data-conditions')||'null')||[{}];
+  if(!init.length) init=[{}];
+  init.forEach(function(c,i){ addRow(c, i===0); });
+  /* 事件委托：全部挂在 document 上（点击/变更时按目标识别），不依赖元素渲染顺序与
+     绑定时机——页内其他脚本先抛错也不影响 B.4 的交互链路 */
+  function hasCls(el, cls){ return el && (' ' + (el.className || '') + ' ').indexOf(' ' + cls + ' ') >= 0; }
+  function up(el, pred){ for(var t=el; t && t !== document; t = t.parentElement || t.parentNode){
+      if(pred(t)) return t; } return null; }
+  document.addEventListener('click', function(e){
+    var t = e.target || e.srcElement; if(!t) return;
+    if(t.id === 'b4-apply'){ apply(); return; }
+    if(t.id === 'b4-add'){ addRow(null, false); return; }
+    var del = up(t, function(x){ return hasCls(x, 'b4-del'); });
+    if(del){
+      var row = up(del, function(x){ return hasCls(x, 'b4-row'); });
+      if(row && (row.parentNode === rows || row.parentElement === rows)){
+        (row.parentElement || row.parentNode).removeChild(row);
+        if(!rows.querySelectorAll('.b4-row').length) addRow(null, true);
+        apply();
+      }
+    }
+  });
+  document.addEventListener('change', function(e){
+    var t = e.target || e.srcElement;
+    if(!t || !hasCls(t, 'b4-m')) return;
+    var r = reg(t.value);
+    var row = up(t, function(x){ return hasCls(x, 'b4-row'); });
+    if(row){
+      var d = row.querySelector('.b4-dir'), th = row.querySelector('.b4-thr');
+      if(d) d.value = r.dir;
+      if(th) th.value = r.dflt;
+    }
+  });
+  apply();                                        /* 初始条件也按「确定」口径应用一次 */
+})();
+/* 左侧导航滚动高亮 */
+try{(function(){
+  var links=[].slice.call(document.querySelectorAll('#nav a'));
+  function spy(){
+    var y=(window.scrollY||0)||0, active=null, best=-1e9;
+    links.forEach(function(a){
+      var el=document.getElementById(a.getAttribute('href').slice(1));
+      if(!el||!el.getBoundingClientRect) return;
+      var t=el.getBoundingClientRect().top+y;
+      if(t-150<=y&&t>best){best=t;active=a;}
+    });
+    links.forEach(function(a){a.classList.remove('on');});
+    if(active) active.classList.add('on');
+  }
+  window.addEventListener('scroll',spy,{passive:true});
+  window.addEventListener('resize',spy);
+  spy();
+})();}catch(e){}
+/* ---- 模板预览兜底：占位符未替换（直接在浏览器打开模板文件）时注入骨架区块，导航可用 ----
+   生成报告后各 section 已存在，本函数直接返回；相邻占位符会被浏览器合并进同一文本节点，
+   故按 token 切分处理（已知 token → 骨架；未知 token → 预览不展示）；token 以拼接构造，
+   避免生成 QA 的残留检查误报。 */
+(function(){
+  function tok(n){ return '__' + n + '__'; }
+  var main=document.querySelector('.main');
+  if(!main || document.getElementById('pair')) return;
+  var caps={
+    'HONEST':['honest','A · 诚实交付声明','分母与证据边界 · 公平可验证前置'],
+    'UI_BODY':['pair','B · 匹配比对','按类型逐 fixture 四列对比 · 判定分布'],
+    'EVIDENCE':['ev-overview','C · 评估依据','截图采样 · 指标计算 · 状态 · 文件指纹'],
+    'LIMITS':['lim','D · 口径与限制','诊断口径 · 分母规则 · 判定规则'],
+    'ISSUES':['issues','E · 未解决问题','随分数披露 · 保留分母']};
+  [].slice.call(main.childNodes).forEach(function(n){
+    if(n.nodeType!==3) return;
+    var t=n.textContent||'';
+    if(!/__/.test(t)) return;
+    var parts=t.split(/(__[A-Z0-9_]{3,}__)/);
+    if(parts.length<=1) return;
+    var frag=document.createDocumentFragment();
+    parts.forEach(function(p){
+      if(!p) return;
+      var m=/^__([A-Z0-9_]{3,})__$/.exec(p);
+      if(m){
+        var c=caps[m[1]];
+        if(c){
+          var s=document.createElement('section');
+          s.className='sec'; s.id=c[0];
+          s.innerHTML='<h2>'+c[1]+'<span class="sec-cap">：'+c[2]+'</span></h2>'+
+            '<div class="na">模板预览骨架——生成报告后此处为真实内容</div>';
+          frag.appendChild(s);
+        }
+        /* 未知占位符（如看板口径图例）：预览不展示生成内容，直接丢弃 */
+      } else if(p.trim()){
+        frag.appendChild(document.createTextNode(p));
+      }
+    });
+    main.replaceChild(frag, n);
+  });
+  /* 元素内部的生成占位符（RUN_ID/BADGES/CROSS_LINKS/DENOM_LABEL 等）在预览中隐藏 */
+  main.querySelectorAll('header.top, .disc').forEach(function(el){
+    el.innerHTML = el.innerHTML.replace(/__[A-Z0-9_]{3,}__/g, '');
+  });
+  var kpi=document.getElementById('kpi');
+  if(kpi && (kpi.textContent||'').indexOf(tok('KPI'))>=0){
+    kpi.innerHTML='<div class="kpi-grp"><div class="kpi-row-label">样本统计<small>场景 / 组件 / 可比对 / 达标判定</small></div>'+
+      '<div class="kpi"><div class="kpi-c"><div class="k">（预览）状态分母</div><div class="v">—</div><div class="h">模板预览</div></div></div></div>'+
+      '<div class="kpi-grp"><div class="kpi-row-label">像素 + DOM 指标<small>均值口径 · 分母 = 可比静态态（含页面）· #after 归交互层不双计</small></div>'+
+      '<div class="kpi"><div class="kpi-c"><div class="k">（预览）PixelMatch ratio</div><div class="v">—</div><div class="h">模板预览</div></div></div></div>';
+  }
+})();
+</script>
+</body></html>

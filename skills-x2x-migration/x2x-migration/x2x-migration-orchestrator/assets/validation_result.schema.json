@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x2x.local/schemas/validation_result.json",
+  "title": "通用全量验证结果",
+  "type": "object",
+  "required": [
+    "artifactKind",
+    "revision",
+    "contractSha256",
+    "planSha256",
+    "finalStatus",
+    "checks",
+    "acceptanceResults"
+  ],
+  "properties": {
+    "artifactKind": {
+      "const": "validation_result"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "contractSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "planSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "finalStatus": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0
+    },
+    "acceptanceResults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "acceptanceId",
+          "ownerSlice",
+          "status",
+          "checkIds"
+        ],
+        "properties": {
+          "acceptanceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ownerSlice": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "BLOCKED"
+            ]
+          },
+          "checkIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "",
+  "revision": null,
+  "planSha256": "",
+  "contractSha256": "",
+  "candidateSha256": "",
+  "newPlanSha256": "",
+  "decisionId": null,
+  "author": "",
+  "reviewer": "",
+  "reason": "",
+  "evidence": "",
+  "rollback": "",
+  "affectedAcceptanceIds": [],
+  "decision": null
+}

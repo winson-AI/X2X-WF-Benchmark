@@ -1,0 +1,276 @@
+{
+  "library": {"skill":"x2x-knowledge-manager","index":"knowledge/index.json","schema":"knowledge","package":"harmony-skills-x2x-migration"},
+  "sliceAdapters": {"mobile":{"source":{"platform":"android"},"target":{"framework":["kmp","cmp","kuikly"]}}},
+  "sliceAliases": {"rxjava-to-flow": "reactive-streams", "kmp-boundaries": "platform-boundaries"},
+  "artifactIds": [
+    {"field":"framework","names":{"reactnative":"rn","rnoh":"rn","kmp":"k","cmp":"k","kuikly":"k"}},
+    {"field":"language","names":{"cangjie":"cj","arkts":"arkts"}},
+    {"field":"framework","names":{"arkui":"arkui"}},
+    {"field":"platform","names":{"android":"a","ios":"ios","harmonyos":"ohos"}}
+  ],
+  "aliases": {
+    "ohos": "harmonyos",
+    "openharmony": "harmonyos",
+    "harmony": "harmonyos",
+    "鸿蒙": "harmonyos",
+    "rn": "reactnative",
+    "reactnativeopenharmony": "rnoh",
+    "reactnativeharmony": "rnoh",
+    "kotlinmultiplatform": "kmp",
+    "composemultiplatform": "cmp",
+    "kuilyui": "kuikly",
+    "kuiklyui": "kuikly",
+    "ts": "typescript",
+    "tsx": "typescript",
+    "js": "javascript",
+    "cj": "cangjie",
+    "仓颉": "cangjie",
+    "ets": "arkts",
+    "kt": "kotlin",
+    "browser": "web",
+    "artui": "arkui",
+    "reactnativeforopenharmony": "rnoh",
+    "reactnativeharmonyos": "rnoh",
+    "kotlinmultiplatformmobile": "kmp"
+  },
+  "infer": {
+    "language": {
+      ".java": "java",
+      ".kt": "kotlin",
+      ".ets": "arkts",
+      ".cj": "cangjie",
+      ".ts": "typescript",
+      ".tsx": "typescript",
+      ".js": "javascript",
+      ".jsx": "javascript",
+      ".swift": "swift",
+      ".py": "python",
+      ".cpp": "cpp",
+      ".dart": "dart"
+    },
+    "platform": {
+      "androidmanifest.xml": "android",
+      "build-profile.json5": "harmonyos"
+    },
+    "buildSystem": {
+      "build.gradle": "gradle",
+      "build.gradle.kts": "gradle",
+      "hvigorfile.ts": "hvigor",
+      "cjpm.toml": "cjpm"
+    },
+    "framework": {
+      ".ets": "arkui",
+      "/commonmain/": "kmp"
+    }
+  },
+  "implies": {
+    "cmp": {
+      "framework": "kmp"
+    },
+    "kmp": {
+      "language": "kotlin"
+    },
+    "kuikly": {
+      "language": "kotlin"
+    },
+    "rnoh": {
+      "framework": "reactnative",
+      "runtime": "rnoh",
+      "platform": "harmonyos"
+    },
+    "arkts": {
+      "language": "arkts",
+      "framework": "arkui"
+    },
+    "cangjie": {
+      "language": "cangjie",
+      "framework": "arkui"
+    }
+  },
+  "tools": [
+    {
+      "match": {
+        "platform": "android"
+      },
+      "tools": [
+        "adb"
+      ]
+    },
+    {
+      "match": {
+        "platform": "harmonyos"
+      },
+      "tools": [
+        "hdc"
+      ]
+    },
+    {
+      "match": {
+        "platform": "ios"
+      },
+      "tools": [
+        "xcrun",
+        "xcodebuild"
+      ]
+    },
+    {
+      "match": {
+        "platform": "web"
+      },
+      "tools": [
+        "node",
+        "playwright"
+      ]
+    },
+    {
+      "match": {
+        "framework": "reactnative"
+      },
+      "tools": [
+        "node"
+      ]
+    },
+    {
+      "match": {
+        "framework": "kmp"
+      },
+      "tools": [
+        "java"
+      ]
+    },
+    {
+      "match": {
+        "language": "cangjie"
+      },
+      "tools": [
+        "cjpm"
+      ]
+    },
+    {
+      "match": {
+        "buildSystem": "gradle"
+      },
+      "tools": [
+        "java"
+      ]
+    },
+    {
+      "match": {
+        "buildSystem": "hvigor"
+      },
+      "tools": [
+        "hvigorw"
+      ]
+    }
+  ],
+  "rules": [
+    {"id": "contract", "side": "shared", "paths": ["common/capability-contract.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "ui-comparison", "side": "shared", "paths": ["testing/component-parity-strategy.md"], "topics": ["ui", "components", "screenshot", "layout", "页面", "布局", "组件"], "stages": ["verification", "diagnosis"]},
+    {"id": "ui", "side": "shared", "paths": ["common/ui-fidelity.md"], "topics": ["ui", "components", "screenshot", "layout", "页面", "布局", "组件"], "stages": ["analysis", "generation"]},
+    {"id": "resources", "side": "shared", "paths": ["common/resource-fidelity.md"], "topics": ["ui", "resources", "icon", "image", "图片", "资源", "图标"]},
+    {"id": "dependencies", "side": "shared", "paths": ["common/platform-dependency-inventory.md", "common/platform-capability-mapping.md"], "topics": ["dependency", "dependencies", "api", "sdk", "依赖"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "production", "side": "shared", "paths": ["common/production-wiring-policy.md"], "topics": ["production", "正式", "生产"]},
+    {"id": "comparable", "side": "shared", "paths": ["testing/comparability-gate.md"], "topics": ["ui", "components", "screenshot", "layout", "页面", "布局", "组件"], "stages": ["verification", "diagnosis"]},
+    {"id": "interaction", "side": "shared", "paths": ["testing/interaction-behavior-taxonomy.md"], "topics": ["interaction", "手势", "交互"], "stages": ["verification", "diagnosis"]},
+    {"id": "video", "side": "shared", "paths": ["testing/video-channel-transient-protocol.md"], "topics": ["video", "录屏"], "stages": ["verification", "diagnosis"]},
+    {"id": "coverage", "side": "shared", "paths": ["testing/coverage-rubric.md"], "topics": ["coverage", "覆盖率"], "stages": ["verification", "diagnosis"]},
+    {"id": "android", "match": {"platform": "android"}, "paths": ["platforms/android/runtime.md"]},
+    {"id": "ios", "match": {"platform": "ios"}, "paths": ["platforms/ios/runtime.md"]},
+    {"id": "web", "match": {"platform": "web"}, "paths": ["platforms/web/runtime.md"]},
+    {"id": "harmonyos", "match": {"platform": "harmonyos"}, "paths": ["platforms/harmonyos/runtime.md"]},
+    {"id": "android-input", "match": {"platform": "android"}, "paths": ["platforms/android/features.md", "platforms/android/structure.md"], "stages": ["analysis"], "side": "source"},
+    {"id": "java", "match": {"language": "java"}, "paths": ["languages/java/overview.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "kotlin", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/overview.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "swift", "match": {"language": "swift"}, "paths": ["languages/swift/overview.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "script-types", "match": {"language": ["javascript", "typescript"]}, "paths": ["languages/typescript/overview.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "arkts", "match": {"language": "arkts"}, "paths": ["languages/arkts/arkts-language.md", "languages/arkts/language-rules-index.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "arkts-errors", "match": {"language": "arkts"}, "paths": ["languages/arkts/compilation-errors-guide.md", "languages/arkts/diagnostics/known-patterns.md"], "stages": ["diagnosis"]},
+    {"id": "arkts-learning", "match": {"language": "arkts"}, "search": "languages/arkts/learning-arkts"},
+    {"id": "diagnostics", "match": {"language": "arkts"}, "stages": ["diagnosis"], "search": "languages/arkts/diagnostics"},
+    {"id": "cangjie", "match": {"language": "cangjie"}, "paths": ["languages/cangjie/cangjie-syntax-reference.md", "languages/cangjie/language-gotchas.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "stdlib", "match": {"language": "cangjie"}, "paths": ["languages/cangjie/cangjie-stdlib-cheatsheet.md"], "topics": ["stdlib", "标准库"]},
+    {"id": "cj-project", "match": {"language": "cangjie", "platform": "harmonyos"}, "paths": ["languages/cangjie/harmonyos-cangjie-project.md"]},
+    {"id": "flow-delivery", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/migration-knowledge/flow-delivery.md"], "topics": ["flow", "stateflow", "sharedflow", "flow-delivery"]},
+    {"id": "coroutine-lifecycle", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/migration-knowledge/coroutine-lifecycle.md"], "topics": ["coroutine", "coroutineScope", "协程", "coroutine-lifecycle"]},
+    {"id": "coroutine-test-determinism", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/migration-knowledge/coroutine-test-determinism.md"], "topics": ["coroutine", "协程", "coroutine-test-determinism"]},
+    {"id": "reactive-streams", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/migration-knowledge/reactive-streams.md"], "topics": ["rxjava", "reactive", "rxjava-to-flow"]},
+    {"id": "platform-boundaries", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/migration-knowledge/platform-boundaries.md"], "topics": ["platform", "expect", "actual", "kmp-boundaries"]},
+    {"id": "retry-backpressure", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/migration-knowledge/retry-backpressure.md"], "topics": ["retry", "重试", "背压", "retry-backpressure"]},
+    {"id": "ui-screenshot-determinism", "match": {"language": "kotlin"}, "paths": ["languages/kotlin/migration-knowledge/ui-screenshot-determinism.md"], "topics": ["screenshot", "截图", "ui-screenshot-determinism"]},
+    {"id": "kmp", "match": {"framework": "kmp"}, "paths": ["frameworks/kmp/overview.md"]},
+    {"id": "cmp", "match": {"framework": "cmp"}, "paths": ["frameworks/cmp/overview.md"]},
+    {"id": "kuikly", "match": {"framework": "kuikly"}, "paths": ["frameworks/kuikly/overview.md"]},
+    {"id": "react", "match": {"framework": "react"}, "paths": ["frameworks/react/overview.md"]},
+    {"id": "appbar", "match": {"framework": "cmp"}, "paths": ["frameworks/cmp/appbar-adaptation.md"], "topics": ["appbar", "toolbar", "topappbar", "导航栏", "标题栏"]},
+    {"id": "kmp-package", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/host-runtime-contract.md", "frameworks/kmp/references/runtime-packaging.md"], "stages": ["verification", "diagnosis"]},
+    {"id": "kmp-host", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/platform-targets.md"]},
+    {"id": "kmp-libs", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/foundation-libraries.md"], "stages": ["analysis", "generation", "diagnosis"], "kind": "third-party", "topics": ["dependencies", "dependency", "三方库", "依赖"]},
+    {"id": "kmp-coordinates", "match": {"platform": "harmonyos", "framework": "kmp"}, "stages": ["analysis", "generation", "diagnosis"], "kind": "third-party", "catalog": "frameworks/kmp/references/foundation-api-knowledge/index.json"},
+    {"id": "kmp-network", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/networking-engine-compatibility.md"], "topics": ["http", "ktor", "network", "网络", "接口"]},
+    {"id": "kmp-back", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/back-navigation.md"], "topics": ["back", "返回"]},
+    {"id": "kmp-services", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/system-capability-routing.md"], "topics": ["api", "sdk", "系统服务"]},
+    {"id": "media-bridge", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/external-capabilities/media-bridge.md", "frameworks/kmp/references/external-capabilities/media-bridge.json"], "topics": ["webrtc", "rtc", "音视频"]},
+    {"id": "http-client", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/foundation-api-knowledge/cookbook/http-client.md"], "topics": ["http", "ktor", "network", "网络", "接口"]},
+    {"id": "settings-storage", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/foundation-api-knowledge/cookbook/settings-storage.md"], "topics": ["settings", "storage", "偏好"]},
+    {"id": "dependency-injection", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/foundation-api-knowledge/cookbook/dependency-injection.md"], "topics": ["di", "koin", "注入"]},
+    {"id": "image-loading", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/foundation-api-knowledge/cookbook/image-loading.md"], "topics": ["image", "coil", "图片"]},
+    {"id": "serialization-json", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/foundation-api-knowledge/cookbook/serialization-json.md"], "topics": ["json", "serialization", "序列化"]},
+    {"id": "database-driver", "match": {"platform": "harmonyos", "framework": "kmp"}, "paths": ["frameworks/kmp/references/foundation-api-knowledge/cookbook/database-driver.md"], "topics": ["sqldelight", "database", "数据库"]},
+    {"id": "react-native", "match": {"framework": "reactnative"}, "paths": ["frameworks/react-native/migration-patterns.md"]},
+    {"id": "rnoh", "match": {"platform": "harmonyos", "framework": "reactnative"}, "paths": ["runtimes/rnoh/integration.md", "runtimes/rnoh/version-preflight.md", "runtimes/rnoh/dependencies.md"]},
+    {"id": "rnoh-check", "match": {"platform": "harmonyos", "framework": "reactnative"}, "paths": ["runtimes/rnoh/native-preflight.md", "runtimes/rnoh/build-check.md"], "stages": ["verification", "diagnosis"]},
+    {"id": "rnoh-upgrade", "match": {"platform": "harmonyos", "framework": "reactnative"}, "paths": ["runtimes/rnoh/patches-and-resume.md", "runtimes/rnoh/rn-upgrade.md", "runtimes/rnoh/todo-spike.md"], "topics": ["upgrade", "patch", "升级"]},
+    {"id": "rnoh-catalog", "match": {"platform": "harmonyos", "framework": "reactnative"}, "stages": ["analysis", "generation", "diagnosis"], "kind": "third-party", "table": "runtimes/rnoh/third-party-docs/README.md"},
+    {"id": "native-navigation", "match": {"platform": "harmonyos", "framework": "reactnative"}, "paths": ["runtimes/rnoh/third-party-docs/zh-cn/react-navigation-native-stack.md"], "topics": ["@react-navigation/native-stack"]},
+    {"id": "rnoh-library", "match": {"platform": "harmonyos", "framework": "reactnative"}, "search": "runtimes/rnoh/third-party-docs/zh-cn"},
+    {"id": "arkui-ts", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/quick-reference.md", "frameworks/arkui/arkts/component-rules.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "arkui-cj", "match": {"language": "cangjie", "framework": "arkui"}, "paths": ["frameworks/arkui/cangjie/dev_pattern.md", "frameworks/arkui/cangjie/ui-gotchas.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "arkui-cj-errors", "match": {"language": "cangjie", "framework": "arkui"}, "paths": ["frameworks/arkui/cangjie/syntax_error.md"], "stages": ["diagnosis"]},
+    {"id": "mvvm", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/mvvm-architecture.md"], "topics": ["mvvm", "viewmodel"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "arkui-state", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/state-management.md", "frameworks/arkui/arkts/component-decorator.md"], "topics": ["state", "mvvm", "状态", "@State", "@ObservedV2", "@Local", "@Prop"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "styles-layout", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/styles-layout.md"], "topics": ["ui", "components", "screenshot", "layout", "页面", "布局", "组件"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "rendering-practice", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/rendering-practice.md"], "topics": ["render", "复用", "渲染"]},
+    {"id": "lifecycle-events", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/lifecycle-events.md"], "topics": ["lifecycle", "生命周期"]},
+    {"id": "navigation-routing", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/navigation-routing.md"], "topics": ["navigation", "back", "路由", "返回"]},
+    {"id": "concurrency-patterns", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/concurrency-patterns.md"], "topics": ["async", "concurrency", "并发"]},
+    {"id": "stability-performance", "match": {"language": "arkts", "framework": "arkui"}, "paths": ["frameworks/arkui/arkts/stability-performance.md"], "topics": ["performance", "性能"]},
+    {"id": "row-column", "match": {"language": "arkts", "framework": "arkui"}, "search": "frameworks/arkui/components/api-cards", "paths": ["frameworks/arkui/components/api-cards/row-column.md"], "topics": ["Row", "Column"]},
+    {"id": "binding-selection", "match": {"language": "arkts", "framework": "arkui"}, "topics": ["variant", "范式"], "paths": ["frameworks/arkui/arkts/mvvm-v2/_范式选择说明.md"]},
+    {"id": "component", "match": {"language": "arkts", "framework": "arkui"}, "search": "frameworks/arkui/components/api-cards"},
+    {"id": "catalog", "match": {"language": "arkts", "framework": "arkui"}, "search": "frameworks/arkui/arkts/component-catalog", "topics": ["basic", "enums", "overview", "layout"]},
+    {"id": "behavior", "match": {"language": "arkts", "framework": "arkui"}, "search": "frameworks/arkui/arkts/behavior"},
+    {"id": "state-v1", "match": {"language": "arkts", "framework": "arkui", "variant": "v1"}, "search": "frameworks/arkui/arkts/mvvm"},
+    {"id": "state-v2", "match": {"language": "arkts", "framework": "arkui", "variant": "v2"}, "search": "frameworks/arkui/arkts/mvvm-v2"},
+    {"id": "cj-state", "match": {"language": "cangjie", "framework": "arkui"}, "search": "frameworks/arkui/cangjie/mvvm"},
+    {"id": "device-layout", "match": {"platform": "harmonyos", "language": "arkts", "framework": "arkui"}, "paths": ["platforms/harmonyos/devices/adaptive_layout.md", "platforms/harmonyos/devices/multi-device-verification.md"], "topics": ["foldable", "tablet", "adaptive", "折叠", "平板", "多设备"]},
+    {"id": "device", "match": {"platform": "harmonyos", "language": "arkts", "framework": "arkui"}, "search": "platforms/harmonyos/devices"},
+    {"id": "dom", "match": {"platform": "harmonyos"}, "paths": ["platforms/harmonyos/dom-perception.md", "platforms/harmonyos/output-schema.md"], "topics": ["tree", "dom", "布局树"], "stages": ["verification", "diagnosis"]},
+    {"id": "permission", "match": {"platform": "harmonyos"}, "paths": ["platforms/harmonyos/permission-index.md"], "topics": ["permission", "permissions", "权限"]},
+    {"id": "api", "match": {"platform": "harmonyos", "language": "arkts"}, "catalog": "platforms/harmonyos/api.json"},
+    {"id": "guides", "match": {"platform": "harmonyos", "language": "arkts"}, "catalog": "platforms/harmonyos/guides.json"},
+    {"id": "permissions", "match": {"platform": "harmonyos"}, "catalog": "platforms/harmonyos/permissions.json"},
+    {"id": "errors", "match": {"platform": "harmonyos", "language": "arkts"}, "stages": ["diagnosis"], "catalog": "platforms/harmonyos/errors.json"},
+    {"id": "android-rn", "side": "pair", "paths": ["mappings/android-react-native/contract.md"], "source": {"platform": "android"}, "target": {"framework": "reactnative"}, "kind": "mapping"},
+    {"id": "android-kmp", "side": "pair", "source": {"platform": "android"}, "target": {"framework": "kmp"}, "kind": "mapping", "paths": ["languages/kotlin/migration-knowledge/platform-boundaries.md"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "android-cmp", "side": "pair", "paths": ["mappings/android-cmp/layout-mapping.md"], "source": {"platform": "android"}, "target": {"framework": "cmp"}, "kind": "mapping", "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "android-arkui-atomic-component", "side": "pair", "source": {"platform": "android"}, "target": {"framework": "arkui"}, "kind": "mapping", "table": "mappings/android-arkui/atomic-component.md", "stages": ["generation", "diagnosis"]},
+    {"id": "android-arkui-layout", "side": "pair", "paths": ["mappings/android-arkui/layout.md"], "source": {"platform": "android"}, "target": {"framework": "arkui"}, "kind": "mapping", "topics": ["ui", "layout", "布局", "组件", "components"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "android-arkui-interaction", "side": "pair", "source": {"platform": "android"}, "target": {"framework": "arkui"}, "kind": "mapping", "table": "mappings/android-arkui/interaction.md", "stages": ["generation", "diagnosis"]},
+    {"id": "android-arkui-arkts-atomic-component", "side": "pair", "source": {"platform": "android"}, "target": {"language": "arkts", "framework": "arkui"}, "kind": "mapping", "table": "mappings/android-arkui/arkts/atomic-component.md", "stages": ["generation", "diagnosis"]},
+    {"id": "android-arkui-arkts-layout", "side": "pair", "paths": ["mappings/android-arkui/arkts/layout.md"], "source": {"platform": "android"}, "target": {"language": "arkts", "framework": "arkui"}, "kind": "mapping", "topics": ["ui", "layout", "布局", "组件", "components"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "android-arkui-arkts-interaction", "side": "pair", "source": {"platform": "android"}, "target": {"language": "arkts", "framework": "arkui"}, "kind": "mapping", "table": "mappings/android-arkui/arkts/interaction.md", "stages": ["generation", "diagnosis"]},
+    {"id": "android-arkui-cangjie-atomic-component", "side": "pair", "source": {"platform": "android"}, "target": {"language": "cangjie", "framework": "arkui"}, "kind": "mapping", "table": "mappings/android-arkui/cangjie/atomic-component.md", "stages": ["generation", "diagnosis"]},
+    {"id": "android-arkui-cangjie-layout", "side": "pair", "paths": ["mappings/android-arkui/cangjie/layout.md"], "source": {"platform": "android"}, "target": {"language": "cangjie", "framework": "arkui"}, "kind": "mapping", "topics": ["ui", "layout", "布局", "组件", "components"], "stages": ["analysis", "generation", "diagnosis"]},
+    {"id": "android-arkui-cangjie-interaction", "side": "pair", "source": {"platform": "android"}, "target": {"language": "cangjie", "framework": "arkui"}, "kind": "mapping", "table": "mappings/android-arkui/cangjie/interaction.md", "stages": ["generation", "diagnosis"]},
+    {"id": "android-ui", "side": "pair", "paths": ["mappings/android-harmonyos/ui-mapping.md"], "source": {"platform": "android"}, "target": {"platform": "harmonyos", "language": "arkts", "framework": "arkui"}, "kind": "mapping", "topics": ["ui", "layout", "components", "组件", "布局"], "stages": ["generation", "diagnosis"]},
+    {"id": "android-harmonyos", "side": "pair", "paths": ["mappings/android-harmonyos/capability-mapping.md"], "source": {"platform": "android"}, "target": {"platform": "harmonyos", "language": "arkts", "framework": "arkui"}, "kind": "mapping", "stages": ["generation", "diagnosis"], "topics": ["api", "permission", "service", "sdk", "权限", "服务", "系统能力"]},
+    {"id": "android-resources-conversion-rules", "side": "pair", "paths": ["mappings/android-harmonyos/resources/conversion-rules.md"], "topics": ["drawable", "asset", "资源转换", "图片转换"], "source": {"platform": "android"}, "target": {"platform": "harmonyos", "framework": "arkui"}, "kind": "mapping", "stages": ["generation", "diagnosis"]},
+    {"id": "android-resources-resource-mapping-rules", "side": "pair", "paths": ["mappings/android-harmonyos/resources/resource-mapping-rules.md"], "topics": ["resources", "资源", "icon", "图标", "图片"], "source": {"platform": "android"}, "target": {"platform": "harmonyos", "framework": "arkui"}, "kind": "mapping", "stages": ["generation", "verification"]},
+    {"id": "android-resources-dependency-analysis-rules", "side": "pair", "paths": ["mappings/android-harmonyos/resources/dependency-analysis-rules.md"], "topics": ["resources", "资源", "drawable"], "source": {"platform": "android"}, "target": {"platform": "harmonyos", "framework": "arkui"}, "kind": "mapping", "stages": ["analysis"]},
+    {"id": "android-resources-xml-drawable-to-svg-rules", "side": "pair", "paths": ["mappings/android-harmonyos/resources/xml-drawable-to-svg-rules.md"], "topics": ["drawable", "svg", "vector", "矢量"], "source": {"platform": "android"}, "target": {"platform": "harmonyos", "framework": "arkui"}, "kind": "mapping", "stages": ["generation", "diagnosis"]},
+    {"id": "ios-resources-conversion-rules", "side": "pair", "paths": ["mappings/ios-harmonyos/conversion-rules.md"], "topics": ["drawable", "asset", "资源转换", "图片转换"], "source": {"platform": "ios"}, "target": {"platform": "harmonyos", "framework": "arkui"}, "kind": "mapping", "stages": ["generation", "diagnosis"]},
+    {"id": "ios-resources-resource-mapping-rules", "side": "pair", "paths": ["mappings/ios-harmonyos/resource-mapping-rules.md"], "topics": ["resources", "资源", "icon", "图标", "图片"], "source": {"platform": "ios"}, "target": {"platform": "harmonyos", "framework": "arkui"}, "kind": "mapping", "stages": ["generation", "verification"]},
+    {"id": "ios-resources-dependency-analysis-rules", "side": "pair", "paths": ["mappings/ios-harmonyos/dependency-analysis-rules.md"], "topics": ["resources", "资源", "drawable"], "source": {"platform": "ios"}, "target": {"platform": "harmonyos", "framework": "arkui"}, "kind": "mapping", "stages": ["analysis"]},
+    {"id": "react-arkui", "side": "pair", "paths": ["mappings/react-arkui/arkui-basic-mapping.md", "mappings/react-arkui/arkui-common-issues.md"], "source": {"framework": "react"}, "target": {"language": "arkts", "framework": "arkui"}, "kind": "mapping", "stages": ["analysis", "generation", "diagnosis"]}
+  ]
+}

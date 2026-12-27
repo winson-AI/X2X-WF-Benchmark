@@ -1,0 +1,36 @@
+[
+  {
+    "id": "count",
+    "feature": "增加数量",
+    "requirement": "REQ-2 每次点击增加 1",
+    "anchor": {
+      "file": "index.html",
+      "symbol": "quantity"
+    },
+    "ui": true,
+    "input": {
+      "start": 1
+    },
+    "actions": [
+      "increment",
+      "increment"
+    ],
+    "channels": [
+      "logic",
+      "tree",
+      "screenshot",
+      "after",
+      "components",
+      "interaction",
+      "resources"
+    ],
+    "expected": {
+      "logic": 3,
+      "interaction": [
+        1,
+        2,
+        3
+      ]
+    }
+  }
+]

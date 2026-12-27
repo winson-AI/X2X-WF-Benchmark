@@ -1,0 +1,96 @@
+{
+  "scope": "订单应付金额，所有输入以分计",
+  "design": "复用既有 JS 入口。双端行为不一致时，按源函数 AST 生成等价表达式。",
+  "source": {
+    "root": "source",
+    "files": [
+      "price.py"
+    ],
+    "framework": "Python",
+    "platform": "cli",
+    "capabilities": [
+      "logic",
+      "api"
+    ]
+  },
+  "target": {
+    "root": "target",
+    "files": [
+      "price.js"
+    ],
+    "framework": "Node.js",
+    "platform": "cli",
+    "capabilities": [
+      "logic",
+      "api"
+    ]
+  },
+  "inputs": [
+    {
+      "kind": "prd",
+      "path": "docs/prd.md"
+    },
+    {
+      "kind": "cases",
+      "path": "docs/cases.json"
+    }
+  ],
+  "knowledge": [
+    {
+      "kind": "mapping",
+      "path": "docs/rules.json"
+    }
+  ],
+  "plugins": {
+    "source.analyze": [
+      "{python}",
+      "{base}/source_hook.py"
+    ],
+    "source.build": [
+      "{python}",
+      "{base}/source_hook.py"
+    ],
+    "source.run": [
+      "{python}",
+      "{base}/source_hook.py"
+    ],
+    "source.observe": [
+      "{python}",
+      "{base}/source_hook.py"
+    ],
+    "target.analyze": [
+      "node",
+      "{base}/target_hook.cjs"
+    ],
+    "target.build": [
+      "node",
+      "{base}/target_hook.cjs"
+    ],
+    "target.run": [
+      "node",
+      "{base}/target_hook.cjs"
+    ],
+    "target.observe": [
+      "node",
+      "{base}/target_hook.cjs"
+    ],
+    "generate": [
+      "{python}",
+      "{base}/generate.py"
+    ],
+    "audit": [
+      "{python}",
+      "{base}/audit.py"
+    ]
+  },
+  "maxAttempts": 3,
+  "timeoutSeconds": 20,
+  "onConflict": "block",
+  "policy": {
+    "reuseExisting": true,
+    "requiredChannels": [
+      "logic",
+      "api"
+    ]
+  }
+}

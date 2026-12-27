@@ -1,0 +1,8 @@
+{
+ "labeler": "(未指定)",
+ "note": "骨架已生成，条目为空；完成人工标注后将 status 改为 ready",
+ "schema": "goldenset-1",
+ "scope": "(未指定)",
+ "status": "warmup",
+ "version": 1
+}

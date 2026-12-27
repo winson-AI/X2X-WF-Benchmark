@@ -1,0 +1,74 @@
+[
+  {
+    "id": "CASE-1",
+    "feature": "普通抵扣",
+    "requirement": "REQ-1 优惠券只抵商品金额",
+    "anchor": {
+      "file": "price.py",
+      "symbol": "payable"
+    },
+    "input": {
+      "subtotal": 1200,
+      "coupon": 100,
+      "shipping": 50
+    },
+    "actions": [
+      "payable"
+    ],
+    "expected": {
+      "logic": 1150
+    },
+    "channels": [
+      "logic",
+      "api"
+    ]
+  },
+  {
+    "id": "CASE-2",
+    "feature": "超额券不抵运费",
+    "requirement": "REQ-1 优惠券只抵商品金额",
+    "anchor": {
+      "file": "price.py",
+      "symbol": "payable"
+    },
+    "input": {
+      "subtotal": 300,
+      "coupon": 500,
+      "shipping": 60
+    },
+    "actions": [
+      "payable"
+    ],
+    "expected": {
+      "logic": 60
+    },
+    "channels": [
+      "logic",
+      "api"
+    ]
+  },
+  {
+    "id": "CASE-3",
+    "feature": "零金额边界",
+    "requirement": "REQ-1 优惠券只抵商品金额",
+    "anchor": {
+      "file": "price.py",
+      "symbol": "payable"
+    },
+    "input": {
+      "subtotal": 0,
+      "coupon": 0,
+      "shipping": 0
+    },
+    "actions": [
+      "payable"
+    ],
+    "expected": {
+      "logic": 0
+    },
+    "channels": [
+      "logic",
+      "api"
+    ]
+  }
+]

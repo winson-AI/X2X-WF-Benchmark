@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x2x.local/schemas/execution_state.json",
+  "title": "X2X 迁移执行状态",
+  "type": "object",
+  "required": [
+    "profileSha256", "artifactPair", "routeSha256",
+    "planSha256",
+    "authors",
+    "records", "shards",
+    "baseline", "coverageSha256", "pendingReplays", "usedObservations",
+    "artifactKind",
+    "contractRef",
+    "contractSha256",
+    "revision",
+    "workflowStatus",
+    "activeSliceId",
+    "activeAcceptanceIds",
+    "maxAttemptsPerFailure",
+    "sliceStates",
+    "reopenQueue",
+    "replanHistory",
+    "lastAction",
+    "updatedAt",
+    "resumeCommand"
+  ],
+  "properties": {
+    "profileSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "routeSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "artifactPair": {"type":"object","required":["source","target","directory"]},
+    "shards": {"type":"object","additionalProperties":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
+    "planSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "authors": {"type":"array","items":{"type": "string", "minLength": 1}},
+    "records": {"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
+    "auditFindings": {
+      "type":"object",
+      "additionalProperties": {
+        "type":"object",
+        "required":["id","acceptanceIds","owners","category","remediation","reason","evidence","regression",
+                    "status","conditions","reviewer","openedAt","lastReportedAt","attempts","reportSha256","lastReportSha256"],
+        "properties": {
+          "id":{"type":"string","minLength":1},
+          "category":{"enum":["UI","DOM","PATH","SOURCE","TARGET","TEST","SPEC","SCOPE","ENVIRONMENT","REVIEW"]},
+          "status":{"enum":["OPEN","CLOSED"]},
+          "attempts":{"type":"integer","minimum":0},
+          "reports":{"type":"array","minItems":1,"items":{
+            "type":"object","required":["revision","reviewer","sha256"],
+            "properties":{
+              "revision":{"type":"integer","minimum":1},
+              "reviewer":{"type":"string","minLength":1},
+              "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+            }
+          }},
+          "acceptanceIds":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
+          "owners":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
+          "replannedOwners":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
+          "conditions":{"type":"object","minProperties":1,"additionalProperties":{
+            "type":"object","required":["inputSha256","pathSha256"],
+            "properties":{
+              "inputSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+              "pathSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+            }
+          }},
+          "closure":{
+            "type":"object",
+            "required":["id","cause","repair","repairedBy","reviewer","reviewedAt","evidence","retest","resultSha256","status"],
+            "properties":{
+              "status":{"const":"PASS"},
+              "evidence":{"type":"object","required":["path","sha256"]},
+              "retest":{"type":"object","required":["planSha256","pathIds","regression"]},
+              "resultSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+            }
+          }
+        },
+        "if":{"properties":{"status":{"const":"CLOSED"}}},
+        "then":{"required":["closure"]},
+        "else":{"not":{"required":["closure"]}}
+      }
+    },
+    "coverageSha256": {"type":["string","null"],"pattern":"^[a-f0-9]{64}$"},
+    "implementationTraceSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "usedObservations": {"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
+    "pendingReplays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["acceptanceId", "pathId", "pathSha256", "inputSha256", "planSha256", "firstFailure", "attempts", "route", "checkIds", "lastFailure", "final"],
+        "properties": {
+          "acceptanceId": {"type":"string","minLength":1},
+          "pathId": {"type":"string","minLength":1},
+          "pathSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "inputSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "planSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "firstFailure": {"type":"integer","minimum":1},
+          "final": {"type":"boolean"},
+          "lastFailure": {"type":"integer","minimum":1},
+          "attempts": {"type":"integer","minimum":0},
+          "retryCounts": {
+            "type":"object",
+            "propertyNames":{"enum":["DATA","SOURCE","TARGET","TEST","ENVIRONMENT","REVIEW","MODEL"]},
+            "additionalProperties":{"type":"integer","minimum":1}
+          },
+          "route": {"enum":["DATA","SOURCE","TEST","ENVIRONMENT","IMPLEMENTATION","REVIEW","MODEL"]},
+          "remediations":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
+          "checkIds": {"type":"array","items":{"type":"string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "baseline": {"type":"object","additionalProperties":{"type":["string","null"]}},
+    "productionBindings": {
+      "type":"object",
+      "additionalProperties":{
+        "type":"object",
+        "required":["mapping","files","readonly"],
+        "properties":{
+          "mapping":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "readonly":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "files":{"type":"object","additionalProperties":{"type":"string","pattern":"^[a-f0-9]{64}$"}}
+        }
+      }
+    },
+    "artifactKind": { "const": "execution_state" },
+    "contractRef": { "type": "string", "minLength": 1 },
+    "contractSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "revision": { "type": "integer", "minimum": 0 },
+    "workflowStatus": {
+      "enum": [
+        "running",
+        "yielded",
+        "needs_replan",
+        "waiting_external",
+        "final_ready",
+        "final_validating",
+        "complete",
+        "invalid"
+      ]
+    },
+    "activeSliceId": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "activeAcceptanceIds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "maxAttemptsPerFailure": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sliceStates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "sliceId",
+          "status",
+          "attempts",
+          "consecutiveFailureCount",
+          "lastFailureSignature",
+          "externalBlockers"
+        ],
+        "properties": {
+          "sliceId": { "type": "string", "minLength": 1 },
+          "status": {
+            "enum": [
+              "not_started",
+              "ready",
+              "in_progress",
+              "validating",
+              "implemented",
+              "externally_blocked",
+              "needs_replan"
+            ]
+          },
+          "attempts": { "type": "integer", "minimum": 0 },
+          "consecutiveFailureCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastFailureSignature": {
+            "type": ["string", "null"]
+          },
+          "lastFailureScope": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "externalBlockers": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/externalBlocker" }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "runtimeReview": {"type":"array","items":{"type":"object","required":["id","pathId","reason","observations"]}},
+    "iterationSha256": {"$ref":"#/properties/routeSha256"},
+    "sourceSupplementSha256": {"$ref":"#/properties/routeSha256"},
+    "targetProbeKinds": {"type":"object","additionalProperties":{"enum":["presence","invocation","behavior"]}},
+    "targetBaseline": {"type":"object","additionalProperties":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
+    "targetRegression": {"$ref":"#/properties/targetBaseline"},
+    "finalBlockers": {"$ref":"#/properties/reopenQueue"},
+    "reopenQueue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["acceptanceId", "ownerSlice", "reason"],
+        "properties": {
+          "acceptanceId": { "type": "string", "minLength": 1 },
+          "ownerSlice": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "replanHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sliceId", "strategy", "recordedAt"],
+        "properties": {
+          "sliceId": { "type": "string", "minLength": 1 },
+          "strategy": { "type": "string", "minLength": 1 },
+          "recordedAt": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "externalResumeHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "scope",
+          "sliceId",
+          "acceptanceIds",
+          "evidence",
+          "recordedAt"
+        ],
+        "properties": {
+          "scope": { "enum": ["slice", "final"] },
+          "sliceId": { "type": ["string", "null"], "minLength": 1 },
+          "acceptanceIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 },
+            "uniqueItems": true
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "recordedAt": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "lastAction": { "type": "string", "minLength": 1 },
+    "updatedAt": { "type": "string", "minLength": 1 },
+    "resumeCommand": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "externalBlocker": {
+      "type": "object",
+      "required": [
+        "acceptanceId",
+        "kind",
+        "reason",
+        "evidence",
+        "unblockCondition",
+        "resumeCommands"
+      ],
+      "properties": {
+        "acceptanceId": { "type": "string", "minLength": 1 },
+        "kind": {
+          "enum": [
+            "missing_sdk",
+            "missing_artifact",
+            "missing_credentials",
+            "missing_device",
+            "unavailable_service",
+            "other_external"
+          ]
+        },
+        "reason": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "unblockCondition": { "type": "string", "minLength": 1 },
+        "resumeCommands": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

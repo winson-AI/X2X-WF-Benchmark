@@ -1,0 +1,22 @@
+{
+  "revision": null,
+  "contractSha256": "",
+  "planSha256": "",
+  "auditor": "",
+  "resultSha256": "",
+  "status": "pending",
+  "taskIds": [],
+  "openFindings": [],
+  "inventory": {
+    "path": "",
+    "sha256": ""
+  },
+  "reuse": {
+    "path": "",
+    "sha256": ""
+  },
+  "regression": {
+    "path": "",
+    "sha256": ""
+  }
+}

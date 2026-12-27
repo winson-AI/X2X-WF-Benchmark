@@ -1,0 +1,7 @@
+skills: []
+tools:
+  - {name: python3, version: ">=3.9", required: true, purpose: 执行采集协议}
+  - {name: adb, required: true, purpose: 连接显式指定的设备并获取证据}
+  - {name: emulator, required: false, purpose: 按需启动已创建的 AVD}
+  - {name: screenrecord, required: false, location: device, purpose: 录制状态视频}
+  - {name: uiautomator, required: false, location: device, purpose: 导出界面树}

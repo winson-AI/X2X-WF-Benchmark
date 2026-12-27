@@ -1,0 +1,15 @@
+skills: []
+
+tools:
+  - name: rg
+    required: false
+    purpose: 追溯契约证据，检索改动的生产代码，支持等效检索工具。
+  - name: gradle
+    required: true
+    purpose: 通过工程包装器或已安装的 Gradle 执行专项测试与目标构建。
+  - name: python3
+    required: true
+    purpose: 在每个分片完成后校验实现台账。
+  - name: git
+    required: false
+    purpose: 区分本轮迁移和工作区原有改动。

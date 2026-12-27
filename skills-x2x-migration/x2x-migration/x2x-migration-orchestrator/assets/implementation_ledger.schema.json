@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x2x.local/schemas/implementation_ledger.json",
+  "title": "通用实现台账",
+  "type": "object",
+  "required": [
+    "artifactKind",
+    "entries"
+  ],
+  "properties": {
+    "artifactKind": {
+      "const": "implementation_ledger"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "acceptanceId",
+          "sliceId",
+          "status"
+        ],
+        "properties": {
+          "acceptanceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sliceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "implemented",
+              "partial",
+              "not_started",
+              "blocked"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "symbol",
+                "path",
+                "sha256"
+              ],
+              "if": {"required": ["traceId"]},
+              "then": {
+                "required": ["lineStart", "lineEnd", "snippetSha256"],
+                "properties": {
+                  "traceId": {"type": "string", "minLength": 1},
+                  "lineStart": {"type": "integer", "minimum": 1},
+                  "lineEnd": {"type": "integer", "minimum": 1},
+                  "snippetSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+                }
+              },
+              "properties": {
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "minItems": 0
+          }
+        },
+        "if": {
+          "properties": {
+            "status": {
+              "const": "implemented"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "targets"
+          ],
+          "properties": {
+            "targets": {
+              "minItems": 1
+            }
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

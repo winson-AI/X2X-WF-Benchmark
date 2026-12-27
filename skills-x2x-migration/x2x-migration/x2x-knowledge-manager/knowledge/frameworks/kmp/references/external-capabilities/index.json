@@ -1,0 +1,23 @@
+{
+  "artifact_kind": "capability_catalog",
+  "snapshot": "2026-07-21",
+  "description": "基础库之外的鸿蒙宿主与原生能力候选，附核验依据。",
+  "entries": [
+    {
+      "id": "ohos-webrtc",
+      "capabilities": [
+        "webrtc.peer_connection",
+        "media.camera_capture",
+        "media.video_track",
+        "media.audio_device"
+      ],
+      "package": "@ohos/webrtc",
+      "version": "1.0.2",
+      "route": "arkts_bridge",
+      "record": "media-bridge.json",
+      "cookbook": "media-bridge.md",
+      "probe": "scripts/probe_media_bridge.py",
+      "status": "verified_component_route"
+    }
+  ]
+}

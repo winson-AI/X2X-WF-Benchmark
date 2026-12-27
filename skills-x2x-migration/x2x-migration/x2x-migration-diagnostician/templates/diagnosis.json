@@ -1,0 +1,14 @@
+{
+  "revision": null,
+  "contractSha256": "",
+  "planSha256": "",
+  "acceptanceIds": [],
+  "symptom": "",
+  "hypothesis": "",
+  "confirmedCause": null,
+  "confidence": "unknown",
+  "evidence": "",
+  "owner": "",
+  "nextAction": "",
+  "regressionPaths": []
+}

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>迁移对齐评估汇总报告__RUN_SUFFIX__</title>
+<style>
+/* ============ base (legacy chapters reuse these classes) ============ */
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--line:#2a3240;--fg:#e6edf3;--mut:#8b98a9;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--na:#6e7681}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--acc)}
+header.top{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+h1{font-size:23px;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 14px;border-left:4px solid var(--acc);padding-left:10px}
+h3{font-size:15px;margin:20px 0 10px;color:#cbd5e1}
+h4{color:#cbd5e1}
+.sub{color:var(--mut);font-size:13px}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;margin:2px 4px 2px 0;white-space:nowrap}
+.badge.g{background:rgba(63,185,80,.15);color:#7ee787;border:1px solid rgba(63,185,80,.35)}
+.badge.r{background:rgba(248,81,73,.15);color:#ffa198;border:1px solid rgba(248,81,73,.35)}
+.badge.b{background:rgba(88,166,255,.15);color:#79c0ff;border:1px solid rgba(88,166,255,.35)}
+.badge.y{background:rgba(210,153,34,.15);color:#e3b341;border:1px solid rgba(210,153,34,.35)}
+.badge.n{background:rgba(110,118,129,.16);color:#aab3bf;border:1px solid rgba(110,118,129,.4)}
+.na{color:var(--na);font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.small{font-size:11.5px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card .k{color:var(--mut);font-size:12px}
+.card .v{font-size:22px;font-weight:700;margin-top:4px}
+.card .h{color:var(--mut);font-size:11px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#11161e;color:#cbd5e1;position:sticky;top:0;font-weight:600;z-index:1;white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.012)}
+.scroll{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.scroll table{margin:0}
+/* 宽表（分母全集 / 匹配对 / 依据总览）：窄屏横向滚动，不把多列表头压成竖排 */
+#denom table,#pair table,#ev-overview table,#pcards table{min-width:940px}
+.evrow td,.evrow th{white-space:normal}
+.kv{display:flex;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.kv span{color:var(--mut);min-width:150px}
+.kv b{font-weight:600}
+figure{margin:8px 0;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:6px 10px;color:var(--mut);font-size:11.5px;background:var(--panel2)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+/* ============ UI 四列对比（标准组件：源 / 目标 / 差异热力 / 叠加黄线） ============ */
+.cmp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start;margin:10px 0}
+.cmp4-col{min-width:0}
+.cmp4-col>img{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:#000}
+.cmp4-cap{font-size:11.5px;color:var(--mut);margin:0 0 5px;min-height:2.7em;line-height:1.45}
+.cmp4-meta{font-size:10.5px;color:var(--mut);margin:4px 0 0;word-break:break-all;font-variant-numeric:tabular-nums}
+.ov-stage{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:#000;cursor:ew-resize;touch-action:none;user-select:none}
+.ov-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.ov-line{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#ffcf00;box-shadow:0 0 8px rgba(0,0,0,.65);pointer-events:none}
+.ov-chip{position:absolute;top:5px;font-size:9.5px;padding:1px 5px;border-radius:4px;background:rgba(8,16,28,.72);color:#fff;pointer-events:none}
+.ov-chip.left{left:5px}.ov-chip.right{right:5px}
+.ov-pos{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:9.5px;padding:1px 6px;border-radius:4px;background:rgba(8,16,28,.72);color:#ffd76a;pointer-events:none;font-variant-numeric:tabular-nums}
+.ic{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+.ic-h{color:var(--acc);margin-bottom:8px;word-break:break-all}
+video{width:100%;max-height:300px;background:#000;border-radius:6px}
+.note{background:rgba(88,166,255,.06);border:1px solid rgba(88,166,255,.25);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13px}
+.disc{background:rgba(210,153,34,.06);border:1px solid rgba(210,153,34,.3);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:13px}
+.formula{background:#0b0f15;border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-family:ui-monospace,monospace;font-size:12.5px;color:#a5d6ff;overflow:auto}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:11.5px;margin:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+input.f{background:#0b0f15;border:1px solid var(--line);color:var(--fg);padding:7px 10px;border-radius:7px;width:260px;font-size:13px}
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.tab{cursor:pointer;padding:5px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);font-size:12.5px}
+.tab.on{background:rgba(88,166,255,.2);border-color:var(--acc);color:#79c0ff}
+.legend{font-size:12px;color:var(--mut);margin:6px 0}
+footer{color:var(--mut);font-size:12px;text-align:center;margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+ul,ol{padding-left:22px}
+/* ============ dashboard chrome ============ */
+.app{display:grid;grid-template-columns:238px minmax(0,1fr);max-width:1560px;margin:0 auto}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;background:#0b0f15;border-right:1px solid var(--line);padding:20px 12px}
+.side .brand{font-weight:800;font-size:14px;color:#e6edf3;padding:0 8px 4px}
+.side .brand small{display:block;color:var(--mut);font-weight:400;font-size:11px;margin-top:2px}
+.side .grp{color:var(--mut);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;margin:18px 0 6px;padding:0 8px}
+.side a{display:block;color:#cbd5e1;text-decoration:none;padding:6px 10px;border-radius:7px;font-size:13px;border:1px solid transparent;margin:1px 0}
+.side a:hover{background:var(--panel2)}
+.side a.sub{font-size:11.5px;padding:3px 10px 3px 22px;color:var(--mut)}
+.side a.on{background:rgba(88,166,255,.14);border-color:rgba(88,166,255,.35);color:#79c0ff}
+.side .foot{color:var(--na);font-size:10.5px;padding:16px 8px 0;line-height:1.5}
+.main{min-width:0;padding:26px 30px 80px}
+.xlinks{position:fixed;top:14px;right:18px;z-index:80;display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:196px;padding:8px 10px;background:rgba(13,17,23,.95);border:1px solid #2a3240;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+.xlinks .xlt{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#8b98a9;text-align:right}
+.xlinks a{display:block;font-size:13px;font-weight:800;color:#79c0ff;text-decoration:none;padding:5px 10px;border-radius:8px;background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.4);white-space:nowrap;line-height:1.3}
+.xlinks a:hover{background:#58a6ff;color:#0d1117;border-color:#58a6ff}
+.xlinks .na{display:block;font-size:11.5px;color:#8b98a9;padding:4px 10px;border:1px dashed #3a4453;border-radius:8px;white-space:nowrap;line-height:1.3}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:16px 0 22px}
+.kpi-c{background:linear-gradient(160deg,rgba(88,166,255,.07),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.kpi-c .k{color:var(--mut);font-size:11.5px}
+.kpi-c .v{font-size:25px;font-weight:800;margin-top:2px;letter-spacing:-.02em;line-height:1.2}
+.kpi-c .h{color:var(--mut);font-size:10.8px;margin-top:5px;line-height:1.4}
+.block{scroll-margin-top:14px;margin:10px 0 32px}
+.block-h{font-size:19px;font-weight:700;padding:12px 16px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,rgba(88,166,255,.16),rgba(88,166,255,.01));border:1px solid var(--line);border-bottom:none;display:flex;align-items:center;gap:12px}
+.block-h .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:rgba(88,166,255,.22);color:#79c0ff;font-size:13px;font-family:ui-monospace,monospace;flex:none}
+.block-h .tag{margin-left:auto;font-size:11px;font-weight:500;color:var(--mut)}
+.block-body{border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;padding:2px 16px 16px;background:rgba(255,255,255,.005)}
+.block-body > .sec:first-child{margin-top:14px}
+.five{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:12px 0}
+.five-c{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.five-c .t{font-weight:700;font-size:13px;margin-bottom:6px;color:#cbd5e1}
+.five-c .d{font-size:11.5px;color:var(--mut);line-height:1.55}
+.concl{border-radius:12px;padding:16px 18px;border:1px solid rgba(248,81,73,.4);background:linear-gradient(160deg,rgba(248,81,73,.09),rgba(248,81,73,.01));margin:14px 0}
+.concl .big{font-size:17px;font-weight:800;color:#ffa198;margin-bottom:8px}
+.concl ul{margin:6px 0 0}
+.evrow td{font-size:12px}
+@media(max-width:980px){
+  .app{display:block}
+  .side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+  .side a{display:inline-block}
+  .side a.sub{display:none}
+  .side .grp,.side .foot{display:none}
+  .main{padding:18px 14px 60px}
+  .xlinks{position:static;width:max-content;margin:0 0 10px auto}
+  header.top{padding-right:0}
+  .two,.pair,.pair4{grid-template-columns:1fr}
+  .cmp4{grid-template-columns:1fr 1fr}
+}
+@media(min-width:981px){header.top{padding-right:232px}}
+@media print{
+  .side{display:none}
+  .app{display:block}
+  .main{padding:0}
+  .xlinks{display:none}
+  header.top{padding-right:0}
+  .scroll{max-height:none;overflow:visible}
+  .block{break-inside:avoid}
+  th{position:static}
+}
+</style></head>
+<body><div class="app">
+
+<nav class="side" id="nav">
+  <div class="brand">x2x-eval · 迁移对齐评估<small>UI 对齐 + 功能实现 · 汇总看板</small></div>
+  <div class="grp">区块导航</div>
+  <a href="#detail-links" data-b="detail-links">★ 维度总览 / 明细报告</a>
+  <a href="#block1" data-b="block1" class="on">§1 整体指导 / 执行状态</a>
+  <a href="#status" data-b="block1" class="sub">· 0 执行状态 / P0 Go-No-Go</a>
+  <a href="#honest" data-b="block1" class="sub">· 0b 诚实交付声明</a>
+  <a href="#ev-overview" data-b="block1" class="sub">· 评估依据总览</a>
+  <a href="#ev" data-b="block1" class="sub">· 数据契约与证据</a>
+  <a href="#block2" data-b="block2">§2 板块 A · UI 评估</a>
+  <a href="#pair" data-b="block2" class="sub">· UI 匹配对总览</a>
+  <a href="#ui" data-b="block2" class="sub">· A 公式 / 综合分 / 明细</a>
+  <a href="#block3" data-b="block3">§3 板块 B · 功能实现评估</a>
+  <a href="#denom" data-b="block3" class="sub">· 功能分母全集（六列状态）</a>
+  <a href="#fn" data-b="block3" class="sub">· 三率 / 保留项 / 证据</a>
+  <a href="#block4" data-b="block4">§4 整体结论与未解决问题</a>
+  <a href="#conclusion" data-b="block4" class="sub">· 诚实结论</a>
+  <a href="#issues" data-b="block4" class="sub">· 未解决问题</a>
+  <a href="#lim" data-b="block4" class="sub">· 口径与限制</a>
+  <div class="foot">无人工输入·程序分析分母<br>诊断评分 · 不冒充正式验收<br>UI / 功能 双板块互不加权<br>图片 base64 内嵌 · 0 外链</div>
+</nav>
+
+<main class="main">
+__TOP_LINKS__
+<header class="top">
+  <h1>迁移对齐评估汇总报告（UI 对齐 + 功能实现）__RUN_SUFFIX__</h1>
+  <div class="sub">run.id <b class="mono">__RUN_ID__</b> · 范式 <b>__PARADIGM__</b> ·
+  评估范围 <b>__EVAL_SCOPE__</b> ·
+  源端 <b>__SRC_LABEL__</b> · 目标端 <b>__TGT_LABEL__</b> ·
+  冻结 dataKey <b class="mono small">__DATA_KEY_SHORT__</b></div>
+  <div style="margin-top:10px">__BADGES__</div>
+</header>
+
+<div class="kpi" id="kpi">__KPI__</div>
+
+__DETAIL_LINKS__
+
+<div class="disc"><b>阅读须知：</b>本报告是<b>迁移对齐评估汇总看板</b>，同时呈现 <b>UI 还原度</b> 与
+<b>功能实现</b> 两个维度，并抽取各自的核心关键指标；完整证据与逐项清单分别见
+<span class="mono">report-ui.html</span>（UI 维度）与 <span class="mono">report-functional.html</span>（功能维度），
+上方「维度总览 / 明细报告」提供跳转，未生成的维度显式 N/A。
+UI 板块与功能板块<b>独立成章、互不加权</b>（无 A+B 综合总分）；功能命中类指标不掺入 UI 公式，但 UI 自身含状态变化（像素×状态）层。
+所有分数紧邻「__DENOM_LABEL__」与「未解决问题」披露；缺隔离渲染/事件四图/视频/回执的有效单元<b>逐项保留在分母 N/A</b>，不编造、不裁剪页面截图冒充组件渲染。</div>
+
+<div class="five" id="five-index">__FIVE_INDEX__</div>
+
+<!-- ============ §1 整体指导 / 执行状态 ============ -->
+<section class="block" id="block1">
+  <div class="block-h"><span class="num">1</span>整体指导 / 执行状态<span class="tag">阅读须知 · P0–P5 · 评估依据 · 根因结论 · 改动披露</span></div>
+  <div class="block-body">
+    __PCARDS__
+    __SEC_STATUS__
+    __SEC_HONEST__
+    __SEC_EVIDENCE_OVERVIEW__
+    __SEC_EVIDENCE__
+  </div>
+</section>
+
+<!-- ============ §2 板块 A · UI 评估 ============ -->
+<section class="block" id="block2">
+  <div class="block-h"><span class="num">2</span>板块 A · UI 评估<span class="tag">评估数据 · UI 匹配对 · 三粒度 · 状态（与板块 B 互不加权）</span></div>
+  <div class="block-body">
+    <div class="legend" style="margin:8px 0"><b>UI 对比统一四列：</b>① 源端截图（ground truth）② 目标端截图（转码结果）③ 差异热力图（|Δ灰度|×3；黑=一致，亮黄=差异大）④ 叠加（源端底层 / 目标端蒙板，纵向黄线可在叠图上直接拖动 1–99%）；单端缺失时该列诚实 N/A，不用单端图补位。</div>
+    __SEC_PAIR__
+    __SEC_UI__
+  </div>
+</section>
+
+<!-- ============ §3 板块 B · 功能实现评估 ============ -->
+<section class="block" id="block3">
+  <div class="block-h"><span class="num">3</span>板块 B · 功能实现评估<span class="tag">评估数据 · 功能分母全集（六列状态）· 三率诊断/验收分列 · 状态</span></div>
+  <div class="block-body">
+    __SEC_DENOM__
+    __SEC_FN__
+  </div>
+</section>
+
+<!-- ============ §4 整体结论与未解决问题 ============ -->
+<section class="block" id="block4">
+  <div class="block-h"><span class="num">4</span>整体结论与未解决问题<span class="tag">诚实结论 · 未解决问题 · 口径与限制 · 证据链回溯</span></div>
+  <div class="block-body">
+    __SEC_CONCLUSION__
+    __SEC_NEXTSTEPS__
+    __SEC_ISSUES__
+    __SEC_LIMITS__
+    __SEC_CHAIN__
+  </div>
+</section>
+
+<footer>x2x-eval · 迁移对齐评估汇总看板（自包含 HTML：图片/视频均 base64 内嵌，无外链、无运行时依赖） ·
+生成脚本 build_report_parity.py --mode summary + dashboard_template.html ·
+明细报告 report-ui.html / report-functional.html · 源数据 ui-scores.json + functional/coverage.json + receipts/* · 诊断用途，非验收结论</footer>
+</main></div>
+
+<script>
+/* ---- 四列对比：叠图内拖动黄线（pointer/touch；1–99% clamp） ---- */
+function mdeOv(stage, ev){
+  if (ev && ev.preventDefault) ev.preventDefault();
+  var rect = stage.getBoundingClientRect();
+  function apply(clientX){
+    var pct = (clientX - rect.left) / Math.max(1, rect.width) * 100;
+    pct = Math.max(1, Math.min(99, pct));
+    var mask = stage.querySelector('.ov-b'), line = stage.querySelector('.ov-line'), pos = stage.querySelector('.ov-pos');
+    if (mask) mask.style.clipPath = 'inset(0 0 0 ' + pct + '%)';
+    if (line) line.style.left = pct + '%';
+    if (pos) pos.textContent = '分割 ' + Math.round(pct) + '%';
+  }
+  apply(ev ? ev.clientX : rect.left + rect.width / 2);
+  function move(e){ apply(e.clientX); }
+  function up(){
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+  }
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+/* 叠加层克隆第①②列 src，避免同一 base64 在 HTML 中重复内嵌；脚本不可用时只影响叠加层 */
+function initCmp4(){
+  try{
+    document.querySelectorAll('.cmp4').forEach(function(c){
+      var imgs = c.querySelectorAll('.cmp4-col > img');
+      var oa = c.querySelector('.ov-a'), ob = c.querySelector('.ov-b');
+      if (imgs[0] && oa) oa.setAttribute('src', imgs[0].getAttribute('src'));
+      if (imgs[1] && ob) ob.setAttribute('src', imgs[1].getAttribute('src'));
+    });
+  }catch(e){/* non-fatal: 叠加层仅交互增强 */}
+}
+const DATA = __DATA_JSON__;
+let curF='all', curQ='';
+const body=document.getElementById('pbody'), info=document.getElementById('pinfo');
+function cell(v){return v===null||v===undefined?'<span class="na">—（未采集）</span>':(typeof v==='number'?v.toFixed(4):String(v).replace(/</g,'&lt;'));}
+function render(){
+  if(!body||!info)return;
+  const q=curQ.toLowerCase();
+  const rows=DATA.filter(r=>(curF==='all'||(curF==='frozen'&&r.prov==='frozen')||(curF==='synthetic'&&r.prov==='synthetic')||(curF==='dynamic'&&r.dyn==='dynamic')||(curF==='SCORED'&&r.status&&r.status.startsWith('SCORED')))
+    && (!q || (r.id+' '+r.comp+' '+r.v).toLowerCase().includes(q)));
+  const lim=Math.min(rows.length,120);
+  let h='';
+  for(let i=0;i<lim;i++){const r=rows[i];
+    h+=`<tr><td class="mono small">${r.id}</td><td>${r.prov==='frozen'?'<span style="color:#7ee787">frozen</span>':'<span style="color:#e3b341">synthetic</span>'}</td><td>${r.dyn}</td>`
+      +`<td class="na">—（未采集）</td><td class="na">—（未采集）</td><td class="na">—（未采集）</td><td class="na">—（未采集）</td>`
+      +`<td>${cell(r.sp)}</td><td class="na">—（未采集）</td><td>${cell(r.st)}</td><td>${cell(r.sps)}</td>`
+      +`<td class="mono small">双端隔离宿主</td><td class="mono small">${r.rcpt||'—（无注入回执·留分母）'}</td>`
+      +`<td>${r.status==='N/A'?'<span class="na">N/A · 留分母</span>':r.status}</td></tr>`;
+  }
+  body.innerHTML=h;
+  info.textContent=`显示 ${lim} / ${rows.length} 行（过滤后）· 全量 ${DATA.length} 场景 · 证据列未采集者一律留分母 N/A`;
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');curF=t.dataset.f;render();}));
+const qel=document.getElementById('q');
+if(qel)qel.addEventListener('input',e=>{curQ=e.target.value;render();});
+render();
+initCmp4();
+/* ---- sidebar scrollspy: guarded so a bare DOM stub (QA) never breaks render() ---- */
+try{(function(){
+  var links=[].slice.call(document.querySelectorAll('#nav a[data-b]'));
+  function spy(){
+    var y=(typeof window!=='undefined'&&(window.scrollY||window.pageYOffset))||0;
+    var active=null,best=-1e9;
+    links.forEach(function(a){
+      var id=a.getAttribute('href').slice(1), el=document.getElementById(id);
+      if(!el||!el.getBoundingClientRect)return;
+      var t=el.getBoundingClientRect().top+y;
+      if(t-150<=y&&t>best){best=t;active=a;}
+    });
+    links.forEach(function(a){a.classList.remove('on');});
+    if(active){
+      active.classList.add('on');
+      var b=active.getAttribute('data-b');
+      links.forEach(function(a){if(a.getAttribute('href')==='#'+b)a.classList.add('on');});
+    }else if(links[0]){links[0].classList.add('on');}
+  }
+  if(typeof window!=='undefined'&&window.addEventListener){
+    window.addEventListener('scroll',spy,{passive:true});
+    window.addEventListener('resize',spy);
+  }
+  spy();
+})();}catch(e){/* non-fatal: scroll highlight only */}
+</script>
+</body></html>

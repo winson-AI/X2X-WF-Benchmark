@@ -1,0 +1,70 @@
+{
+  "run": {
+    "id": "capture-review",
+    "outputRoot": "./ends",
+    "evaluationScope": "ui",
+    "intent": "仅评 UI 还原度",
+    "denominatorLabel": "页面状态清单"
+  },
+  "ends": {
+    "source": {
+      "label": "基线实现",
+      "device": "emulator-5554",
+      "environment": {
+        "app": {
+          "package": "com.example.review",
+          "activity": ".MainActivity",
+          "install": false
+        }
+      }
+    },
+    "target": {
+      "label": "待评实现",
+      "device": "emulator-5556",
+      "environment": {
+        "app": {
+          "package": "com.example.review",
+          "activity": ".MainActivity",
+          "install": false
+        }
+      }
+    }
+  },
+  "dataContract": {
+    "failClosed": true,
+    "routeParams": {}
+  },
+  "stateMatrix": [
+    {
+      "state": "initial",
+      "unit": "page",
+      "kind": "page",
+      "page": "main",
+      "observeMs": 3000,
+      "interactions": []
+    }
+  ],
+  "capture": {
+    "enabled": true,
+    "hook": "x2x-capture",
+    "viewport": "1080x1920",
+    "video": {
+      "enabled": true,
+      "seconds": 3
+    },
+    "dom": {
+      "enabled": false
+    }
+  },
+  "normalization": {
+    "thr_lpips": 0.1,
+    "psnrRef": 40,
+    "mseRef": 6500
+  },
+  "comparabilityGate": {
+    "enabled": true,
+    "requireFixtureBound": true,
+    "requireAfterIdentity": true,
+    "requireSizeEqual": true
+  }
+}

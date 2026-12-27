@@ -1,0 +1,2378 @@
+{
+  "artifact_kind": "foundation_api_catalog",
+  "snapshot": "2026-06-27",
+  "track": "CPF-KMP-CMP 0.3.0",
+  "description": "HarmonyOS 上 KMP 基础库的固定版本 API 索引，供迁移时离线查询。",
+  "refresh_policy": "Only refresh when foundation library versions change, new coordinates are added, or an API gap is found.",
+  "generated_by": "scripts/build_foundation_api_knowledge.py",
+  "entries": [
+    {
+      "capability": "Compose export",
+      "coordinate": "org.jetbrains.compose.export:export",
+      "version": "1.9.2",
+      "gav": "org.jetbrains.compose.export:export:1.9.2",
+      "target_support": {},
+      "metadata": {
+        "pom_url": null,
+        "module_url": null
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.compose.export:export"
+    },
+    {
+      "capability": "Coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+      "version": "1.10.2-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.10.2-0.3.0/kotlinx-coroutines-core-1.10.2-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.10.2-0.3.0/kotlinx-coroutines-core-1.10.2-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    },
+    {
+      "capability": "Coroutines test",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-test",
+      "version": "1.10.2-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-coroutines-test/1.10.2-0.3.0/kotlinx-coroutines-test-1.10.2-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-coroutines-test/1.10.2-0.3.0/kotlinx-coroutines-test-1.10.2-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-test"
+    },
+    {
+      "capability": "AtomicFu",
+      "coordinate": "org.jetbrains.kotlinx:atomicfu",
+      "version": "0.31.0-0.3.0",
+      "gav": "org.jetbrains.kotlinx:atomicfu:0.31.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/atomicfu/0.31.0-0.3.0/atomicfu-0.31.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/atomicfu/0.31.0-0.3.0/atomicfu-0.31.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:atomicfu"
+    },
+    {
+      "capability": "Date/time",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-datetime",
+      "version": "0.7.1-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-datetime:0.7.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-datetime/0.7.1-0.3.0/kotlinx-datetime-0.7.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-datetime/0.7.1-0.3.0/kotlinx-datetime-0.7.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-datetime"
+    },
+    {
+      "capability": "Immutable collections",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-collections-immutable",
+      "version": "0.4-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-collections-immutable:0.4-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-collections-immutable/0.4-0.3.0/kotlinx-collections-immutable-0.4-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-collections-immutable/0.4-0.3.0/kotlinx-collections-immutable-0.4-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-collections-immutable"
+    },
+    {
+      "capability": "Kotlinx IO core",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-io-core",
+      "version": "0.9.0-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-io-core:0.9.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-io-core/0.9.0-0.3.0/kotlinx-io-core-0.9.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-io-core/0.9.0-0.3.0/kotlinx-io-core-0.9.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-io-core"
+    },
+    {
+      "capability": "Kotlinx IO bytestring",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-io-bytestring",
+      "version": "0.9.0-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-io-bytestring:0.9.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-io-bytestring/0.9.0-0.3.0/kotlinx-io-bytestring-0.9.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-io-bytestring/0.9.0-0.3.0/kotlinx-io-bytestring-0.9.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-io-bytestring"
+    },
+    {
+      "capability": "UUID",
+      "coordinate": "com.benasher44:uuid",
+      "version": "0.8.4-0.3.0",
+      "gav": "com.benasher44:uuid:0.8.4-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/benasher44/uuid/0.8.4-0.3.0/uuid-0.8.4-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/benasher44/uuid/0.8.4-0.3.0/uuid-0.8.4-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.benasher44:uuid"
+    },
+    {
+      "capability": "Okio",
+      "coordinate": "com.squareup.okio:okio",
+      "version": "3.16.4-0.3.0",
+      "gav": "com.squareup.okio:okio:3.16.4-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/squareup/okio/okio/3.16.4-0.3.0/okio-3.16.4-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/squareup/okio/okio/3.16.4-0.3.0/okio-3.16.4-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.squareup.okio:okio"
+    },
+    {
+      "capability": "Serialization core",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-core",
+      "version": "1.9.1-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-core/1.9.1-0.3.0/kotlinx-serialization-core-1.9.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-core/1.9.1-0.3.0/kotlinx-serialization-core-1.9.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/serialization-json.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    },
+    {
+      "capability": "Serialization JSON",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-json",
+      "version": "1.9.1-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-json/1.9.1-0.3.0/kotlinx-serialization-json-1.9.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-json/1.9.1-0.3.0/kotlinx-serialization-json-1.9.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "kotlinx.serialization.json",
+          "kotlinx.serialization.json.internal"
+        ],
+        "declarations": [
+          "class ClassDiscriminatorMode",
+          "class DecodeSequenceMode",
+          "class Json",
+          "class JsonArray",
+          "class JsonBuilder",
+          "class JsonClassDiscriminator",
+          "class JsonConfiguration",
+          "class JsonElement",
+          "class JsonIgnoreUnknownKeys",
+          "class JsonImpl",
+          "class JsonLiteral",
+          "class JsonNames",
+          "class JsonObject",
+          "class JsonObjectBuilder",
+          "class JsonPrimitive",
+          "fun Json",
+          "fun JsonElement",
+          "fun JsonObjectBuilder",
+          "fun JsonPrimitive",
+          "fun JsonUnquotedLiteral",
+          "fun build",
+          "fun decodeJsonElement",
+          "fun parseToJsonElement",
+          "fun put",
+          "fun throwSubtypeNotRegistered",
+          "fun unexpectedJson",
+          "fun validateConfiguration",
+          "interface JsonDecoder",
+          "object JsonNull"
+        ]
+      },
+      "cookbook": "cookbook/serialization-json.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-json"
+    },
+    {
+      "capability": "Serialization JSON IO",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-json-io",
+      "version": "1.9.1-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-serialization-json-io:1.9.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-json-io/1.9.1-0.3.0/kotlinx-serialization-json-io-1.9.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-json-io/1.9.1-0.3.0/kotlinx-serialization-json-io-1.9.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-json-io"
+    },
+    {
+      "capability": "Serialization Protobuf",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-protobuf",
+      "version": "1.9.1-0.3.0",
+      "gav": "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.9.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-protobuf/1.9.1-0.3.0/kotlinx-serialization-protobuf-1.9.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/kotlinx/kotlinx-serialization-protobuf/1.9.1-0.3.0/kotlinx-serialization-protobuf-1.9.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-protobuf"
+    },
+    {
+      "capability": "Wire runtime",
+      "coordinate": "com.squareup.wire:wire-runtime",
+      "version": "6.0.0-alpha03-0.3.0",
+      "gav": "com.squareup.wire:wire-runtime:6.0.0-alpha03-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/squareup/wire/wire-runtime/6.0.0-alpha03-0.3.0/wire-runtime-6.0.0-alpha03-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/squareup/wire/wire-runtime/6.0.0-alpha03-0.3.0/wire-runtime-6.0.0-alpha03-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.squareup.wire:wire-runtime"
+    },
+    {
+      "capability": "Pbandk runtime",
+      "coordinate": "pro.streem.pbandk:pbandk-runtime",
+      "version": "0.16.0-0.3.0",
+      "gav": "pro.streem.pbandk:pbandk-runtime:0.16.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/pro/streem/pbandk/pbandk-runtime/0.16.0-0.3.0/pbandk-runtime-0.16.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/pro/streem/pbandk/pbandk-runtime/0.16.0-0.3.0/pbandk-runtime-0.16.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "pro.streem.pbandk:pbandk-runtime"
+    },
+    {
+      "capability": "Ktor client core",
+      "coordinate": "io.ktor:ktor-client-core",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-client-core:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-core/3.3.3-0.3.0/ktor-client-core-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-core/3.3.3-0.3.0/ktor-client-core-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "io.ktor.client",
+          "io.ktor.client.call",
+          "io.ktor.client.content",
+          "io.ktor.client.engine",
+          "io.ktor.client.network.sockets",
+          "io.ktor.client.plugins",
+          "io.ktor.client.plugins.api",
+          "io.ktor.client.plugins.cache",
+          "io.ktor.client.plugins.cache.storage",
+          "io.ktor.client.plugins.cookies",
+          "io.ktor.client.plugins.internal",
+          "io.ktor.client.plugins.observer",
+          "io.ktor.client.plugins.sse",
+          "io.ktor.client.plugins.websocket",
+          "io.ktor.client.request",
+          "io.ktor.client.request.forms",
+          "io.ktor.client.statement",
+          "io.ktor.client.utils"
+        ],
+        "declarations": [
+          "class ClientEngineClosedException",
+          "class DelegatedCall",
+          "class DelegatedRequest",
+          "class DelegatedResponse",
+          "class DoubleReceiveException",
+          "class HttpClient",
+          "class HttpClientCall",
+          "class HttpClientConfig",
+          "class HttpClientEngineConfig",
+          "class NoTransformationFoundException",
+          "class ObservableContent",
+          "class ProxyConfig",
+          "class ReceivePipelineException",
+          "class SavedHttpCall",
+          "class SavedHttpRequest",
+          "class SavedHttpResponse",
+          "class UnsupportedContentTypeException",
+          "class UnsupportedUpgradeProtocolException",
+          "fun HttpClient",
+          "fun HttpClientCall",
+          "fun checkContentLength",
+          "fun checkExtensions",
+          "fun clone",
+          "fun config",
+          "fun create",
+          "fun engine",
+          "fun getContent",
+          "fun install",
+          "fun isSupported",
+          "fun setRequest",
+          "fun setResponse",
+          "fun validateHeaders",
+          "interface HttpClientEngine",
+          "interface HttpClientEngineCapability",
+          "interface HttpClientEngineFactory",
+          "interface ProgressListener"
+        ]
+      },
+      "cookbook": "cookbook/http-client.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-client-core"
+    },
+    {
+      "capability": "Ktor client CIO",
+      "coordinate": "io.ktor:ktor-client-cio",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-client-cio:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-cio/3.3.3-0.3.0/ktor-client-cio-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-cio/3.3.3-0.3.0/ktor-client-cio-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-client-cio"
+    },
+    {
+      "capability": "Ktor client logging",
+      "coordinate": "io.ktor:ktor-client-logging",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-client-logging:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-logging/3.3.3-0.3.0/ktor-client-logging-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-logging/3.3.3-0.3.0/ktor-client-logging-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/http-client.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-client-logging"
+    },
+    {
+      "capability": "Ktor content negotiation",
+      "coordinate": "io.ktor:ktor-client-content-negotiation",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-client-content-negotiation:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-content-negotiation/3.3.3-0.3.0/ktor-client-content-negotiation-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-content-negotiation/3.3.3-0.3.0/ktor-client-content-negotiation-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "io.ktor.client.plugins.contentnegotiation"
+        ],
+        "declarations": [
+          "class ContentConverterException",
+          "class ContentNegotiationConfig",
+          "class ConverterRegistration",
+          "fun HttpRequestBuilder",
+          "fun clearIgnoredTypes",
+          "fun defaultMatcher",
+          "fun ignoreType",
+          "fun removeIgnoredType",
+          "object JsonContentTypeMatcher"
+        ]
+      },
+      "cookbook": "cookbook/http-client.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-client-content-negotiation"
+    },
+    {
+      "capability": "Ktor client JSON",
+      "coordinate": "io.ktor:ktor-client-json",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-client-json:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-json/3.3.3-0.3.0/ktor-client-json-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-json/3.3.3-0.3.0/ktor-client-json-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-client-json"
+    },
+    {
+      "capability": "Ktor serialization",
+      "coordinate": "io.ktor:ktor-serialization",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-serialization:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-serialization/3.3.3-0.3.0/ktor-serialization-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-serialization/3.3.3-0.3.0/ktor-serialization-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-serialization"
+    },
+    {
+      "capability": "Ktor serialization kotlinx",
+      "coordinate": "io.ktor:ktor-serialization-kotlinx",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-serialization-kotlinx:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-serialization-kotlinx/3.3.3-0.3.0/ktor-serialization-kotlinx-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-serialization-kotlinx/3.3.3-0.3.0/ktor-serialization-kotlinx-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-serialization-kotlinx"
+    },
+    {
+      "capability": "Ktor serialization JSON",
+      "coordinate": "io.ktor:ktor-serialization-kotlinx-json",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-serialization-kotlinx-json:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-serialization-kotlinx-json/3.3.3-0.3.0/ktor-serialization-kotlinx-json-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-serialization-kotlinx-json/3.3.3-0.3.0/ktor-serialization-kotlinx-json-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "io.ktor.serialization.kotlinx.json"
+        ],
+        "declarations": [
+          "class ExperimentalJsonConverter",
+          "class JsonArraySymbols",
+          "class KotlinxSerializationJsonExtensionProvider",
+          "class KotlinxSerializationJsonExtensions",
+          "fun Configuration",
+          "fun TypeInfo",
+          "fun init"
+        ]
+      },
+      "cookbook": "cookbook/http-client.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-serialization-kotlinx-json"
+    },
+    {
+      "capability": "Ktor HTTP",
+      "coordinate": "io.ktor:ktor-http",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-http:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-http/3.3.3-0.3.0/ktor-http-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-http/3.3.3-0.3.0/ktor-http-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-http"
+    },
+    {
+      "capability": "Ktor IO",
+      "coordinate": "io.ktor:ktor-io",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-io:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-io/3.3.3-0.3.0/ktor-io-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-io/3.3.3-0.3.0/ktor-io-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-io"
+    },
+    {
+      "capability": "Ktor utils",
+      "coordinate": "io.ktor:ktor-utils",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-utils:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-utils/3.3.3-0.3.0/ktor-utils-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-utils/3.3.3-0.3.0/ktor-utils-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-utils"
+    },
+    {
+      "capability": "Ktor SSE",
+      "coordinate": "io.ktor:ktor-sse",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-sse:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-sse/3.3.3-0.3.0/ktor-sse-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-sse/3.3.3-0.3.0/ktor-sse-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-sse"
+    },
+    {
+      "capability": "Ktor websockets",
+      "coordinate": "io.ktor:ktor-client-websockets",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-client-websockets:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-websockets/3.3.3-0.3.0/ktor-client-websockets-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-client-websockets/3.3.3-0.3.0/ktor-client-websockets-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-client-websockets"
+    },
+    {
+      "capability": "Ktor websocket serialization",
+      "coordinate": "io.ktor:ktor-websocket-serialization",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-websocket-serialization:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-websocket-serialization/3.3.3-0.3.0/ktor-websocket-serialization-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-websocket-serialization/3.3.3-0.3.0/ktor-websocket-serialization-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-websocket-serialization"
+    },
+    {
+      "capability": "Ktor events",
+      "coordinate": "io.ktor:ktor-events",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-events:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-events/3.3.3-0.3.0/ktor-events-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-events/3.3.3-0.3.0/ktor-events-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-events"
+    },
+    {
+      "capability": "Ktor server core",
+      "coordinate": "io.ktor:ktor-server-core",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-server-core:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-server-core/3.3.3-0.3.0/ktor-server-core-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-server-core/3.3.3-0.3.0/ktor-server-core-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-server-core"
+    },
+    {
+      "capability": "Ktor server CIO",
+      "coordinate": "io.ktor:ktor-server-cio",
+      "version": "3.3.3-0.3.0",
+      "gav": "io.ktor:ktor-server-cio:3.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-server-cio/3.3.3-0.3.0/ktor-server-cio-3.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/ktor/ktor-server-cio/3.3.3-0.3.0/ktor-server-cio-3.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.ktor:ktor-server-cio"
+    },
+    {
+      "capability": "Coil image loading",
+      "coordinate": "io.coil-kt.coil3:coil",
+      "version": "3.3.0-0.3.0",
+      "gav": "io.coil-kt.coil3:coil:3.3.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil/3.3.0-0.3.0/coil-3.3.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil/3.3.0-0.3.0/coil-3.3.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/image-loading.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.coil-kt.coil3:coil"
+    },
+    {
+      "capability": "Coil Compose",
+      "coordinate": "io.coil-kt.coil3:coil-compose",
+      "version": "3.3.0-0.3.0",
+      "gav": "io.coil-kt.coil3:coil-compose:3.3.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil-compose/3.3.0-0.3.0/coil-compose-3.3.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil-compose/3.3.0-0.3.0/coil-compose-3.3.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "coil3.compose"
+        ],
+        "declarations": [
+          "fun AsyncImage",
+          "fun SubcomposeAsyncImage",
+          "fun rememberAsyncImagePainter",
+          "fun setSingletonImageLoaderFactory"
+        ]
+      },
+      "cookbook": "cookbook/image-loading.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.coil-kt.coil3:coil-compose"
+    },
+    {
+      "capability": "Coil Ktor networking",
+      "coordinate": "io.coil-kt.coil3:coil-network-ktor3",
+      "version": "3.3.0-0.3.0",
+      "gav": "io.coil-kt.coil3:coil-network-ktor3:3.3.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil-network-ktor3/3.3.0-0.3.0/coil-network-ktor3-3.3.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil-network-ktor3/3.3.0-0.3.0/coil-network-ktor3-3.3.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/image-loading.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.coil-kt.coil3:coil-network-ktor3"
+    },
+    {
+      "capability": "Coil GIF",
+      "coordinate": "io.coil-kt.coil3:coil-gif",
+      "version": "3.3.0-0.3.0",
+      "gav": "io.coil-kt.coil3:coil-gif:3.3.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil-gif/3.3.0-0.3.0/coil-gif-3.3.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/coil-kt/coil3/coil-gif/3.3.0-0.3.0/coil-gif-3.3.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/image-loading.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.coil-kt.coil3:coil-gif"
+    },
+    {
+      "capability": "Lottie animation",
+      "coordinate": "io.github.alexzhirkevich:compottie",
+      "version": "2.0.2-0.3.0",
+      "gav": "io.github.alexzhirkevich:compottie:2.0.2-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/alexzhirkevich/compottie/2.0.2-0.3.0/compottie-2.0.2-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/alexzhirkevich/compottie/2.0.2-0.3.0/compottie-2.0.2-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.github.alexzhirkevich:compottie"
+    },
+    {
+      "capability": "Lottie network",
+      "coordinate": "io.github.alexzhirkevich:compottie-network",
+      "version": "2.0.2-0.3.0",
+      "gav": "io.github.alexzhirkevich:compottie-network:2.0.2-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/alexzhirkevich/compottie-network/2.0.2-0.3.0/compottie-network-2.0.2-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/alexzhirkevich/compottie-network/2.0.2-0.3.0/compottie-network-2.0.2-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.github.alexzhirkevich:compottie-network"
+    },
+    {
+      "capability": "Lottie resources",
+      "coordinate": "io.github.alexzhirkevich:compottie-resources",
+      "version": "2.0.2-0.3.0",
+      "gav": "io.github.alexzhirkevich:compottie-resources:2.0.2-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/alexzhirkevich/compottie-resources/2.0.2-0.3.0/compottie-resources-2.0.2-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/alexzhirkevich/compottie-resources/2.0.2-0.3.0/compottie-resources-2.0.2-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.github.alexzhirkevich:compottie-resources"
+    },
+    {
+      "capability": "Blur effects",
+      "coordinate": "dev.chrisbanes.haze:haze",
+      "version": "1.7.2-0.3.0",
+      "gav": "dev.chrisbanes.haze:haze:1.7.2-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/chrisbanes/haze/haze/1.7.2-0.3.0/haze-1.7.2-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/chrisbanes/haze/haze/1.7.2-0.3.0/haze-1.7.2-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "dev.chrisbanes.haze:haze"
+    },
+    {
+      "capability": "Moko resources",
+      "coordinate": "dev.icerock.moko:resources",
+      "version": "0.26.0-0.3.0",
+      "gav": "dev.icerock.moko:resources:0.26.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/resources/0.26.0-0.3.0/resources-0.26.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/resources/0.26.0-0.3.0/resources-0.26.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "dev.icerock.moko:resources"
+    },
+    {
+      "capability": "Moko resources compose",
+      "coordinate": "dev.icerock.moko:resources-compose",
+      "version": "0.26.0-0.3.0",
+      "gav": "dev.icerock.moko:resources-compose:0.26.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": true,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/resources-compose/0.26.0-0.3.0/resources-compose-0.26.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/resources-compose/0.26.0-0.3.0/resources-compose-0.26.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "dev.icerock.moko:resources-compose"
+    },
+    {
+      "capability": "Moko MVVM core",
+      "coordinate": "dev.icerock.moko:mvvm-core",
+      "version": "0.16.1-0.3.0",
+      "gav": "dev.icerock.moko:mvvm-core:0.16.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/mvvm-core/0.16.1-0.3.0/mvvm-core-0.16.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/mvvm-core/0.16.1-0.3.0/mvvm-core-0.16.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "dev.icerock.moko:mvvm-core"
+    },
+    {
+      "capability": "Moko MVVM state",
+      "coordinate": "dev.icerock.moko:mvvm-state",
+      "version": "0.16.1-0.3.0",
+      "gav": "dev.icerock.moko:mvvm-state:0.16.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/mvvm-state/0.16.1-0.3.0/mvvm-state-0.16.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/mvvm-state/0.16.1-0.3.0/mvvm-state-0.16.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "dev.icerock.moko:mvvm-state"
+    },
+    {
+      "capability": "Moko MVVM flow",
+      "coordinate": "dev.icerock.moko:mvvm-flow",
+      "version": "0.16.1-0.3.0",
+      "gav": "dev.icerock.moko:mvvm-flow:0.16.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/mvvm-flow/0.16.1-0.3.0/mvvm-flow-0.16.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/dev/icerock/moko/mvvm-flow/0.16.1-0.3.0/mvvm-flow-0.16.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "dev.icerock.moko:mvvm-flow"
+    },
+    {
+      "capability": "Molecule runtime",
+      "coordinate": "app.cash.molecule:molecule-runtime",
+      "version": "2.2.0-0.3.0",
+      "gav": "app.cash.molecule:molecule-runtime:2.2.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/molecule/molecule-runtime/2.2.0-0.3.0/molecule-runtime-2.2.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/molecule/molecule-runtime/2.2.0-0.3.0/molecule-runtime-2.2.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "app.cash.molecule:molecule-runtime"
+    },
+    {
+      "capability": "SQLDelight runtime",
+      "coordinate": "app.cash.sqldelight:runtime",
+      "version": "2.2.1-0.3.0",
+      "gav": "app.cash.sqldelight:runtime:2.2.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/runtime/2.2.1-0.3.0/runtime-2.2.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/runtime/2.2.1-0.3.0/runtime-2.2.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/database-driver.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "app.cash.sqldelight:runtime"
+    },
+    {
+      "capability": "SQLDelight coroutines extensions",
+      "coordinate": "app.cash.sqldelight:coroutines-extensions",
+      "version": "2.2.1-0.3.0",
+      "gav": "app.cash.sqldelight:coroutines-extensions:2.2.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/coroutines-extensions/2.2.1-0.3.0/coroutines-extensions-2.2.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/coroutines-extensions/2.2.1-0.3.0/coroutines-extensions-2.2.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/database-driver.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "app.cash.sqldelight:coroutines-extensions"
+    },
+    {
+      "capability": "SQLDelight native driver",
+      "coordinate": "app.cash.sqldelight:native-driver",
+      "version": "2.2.1-0.3.0",
+      "gav": "app.cash.sqldelight:native-driver:2.2.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/native-driver/2.2.1-0.3.0/native-driver-2.2.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/native-driver/2.2.1-0.3.0/native-driver-2.2.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "app.cash.sqldelight.driver.native",
+          "app.cash.sqldelight.driver.native.util"
+        ],
+        "declarations": [
+          "class ConnectionWrapper",
+          "class NativeSqliteDriver",
+          "class Pool",
+          "class PoolLock",
+          "class SqliterSqlCursor",
+          "class SqliterStatement",
+          "class SqliterWrappedConnection",
+          "class ThreadConnection",
+          "fun asBorrowed",
+          "fun borrowEntry",
+          "fun cleanUp",
+          "fun clearIfNeeded",
+          "fun close",
+          "fun entryCount",
+          "fun inMemoryDriver",
+          "fun newTransaction",
+          "fun notifyConditionChanged",
+          "fun release",
+          "fun tryToAcquire",
+          "fun useStatement",
+          "fun wrapConnection",
+          "interface Borrowed"
+        ]
+      },
+      "cookbook": "cookbook/database-driver.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "app.cash.sqldelight:native-driver"
+    },
+    {
+      "capability": "SQLDelight SQLite driver",
+      "coordinate": "app.cash.sqldelight:sqlite-driver",
+      "version": "2.2.1-0.3.0",
+      "gav": "app.cash.sqldelight:sqlite-driver:2.2.1-0.3.0",
+      "target_support": {
+        "ohosArm64": false,
+        "ohosX64": false,
+        "android": false,
+        "ios": false,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/sqlite-driver/2.2.1-0.3.0/sqlite-driver-2.2.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/sqldelight/sqlite-driver/2.2.1-0.3.0/sqlite-driver-2.2.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "app.cash.sqldelight:sqlite-driver"
+    },
+    {
+      "capability": "SQLiter driver",
+      "coordinate": "co.touchlab:sqliter-driver",
+      "version": "1.3.3-0.3.0",
+      "gav": "co.touchlab:sqliter-driver:1.3.3-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/co/touchlab/sqliter-driver/1.3.3-0.3.0/sqliter-driver-1.3.3-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/co/touchlab/sqliter-driver/1.3.3-0.3.0/sqliter-driver-1.3.3-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "co.touchlab:sqliter-driver"
+    },
+    {
+      "capability": "Multiplatform Settings",
+      "coordinate": "com.russhwolf:multiplatform-settings",
+      "version": "1.3.0-0.3.0",
+      "gav": "com.russhwolf:multiplatform-settings:1.3.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/russhwolf/multiplatform-settings/1.3.0-0.3.0/multiplatform-settings-1.3.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/russhwolf/multiplatform-settings/1.3.0-0.3.0/multiplatform-settings-1.3.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "com.russhwolf.settings"
+        ],
+        "declarations": [
+          "class BooleanDelegate",
+          "class DoubleDelegate",
+          "class ExperimentalSettingsApi",
+          "class ExperimentalSettingsImplementation",
+          "class Factory",
+          "class FloatDelegate",
+          "class IntDelegate",
+          "class KeychainSettings",
+          "class Listener",
+          "class LongDelegate",
+          "class NSUserDefaultsSettings",
+          "class NullableBooleanDelegate",
+          "class NullableDoubleDelegate",
+          "class NullableFloatDelegate",
+          "class NullableIntDelegate",
+          "class NullableLongDelegate",
+          "class NullableStringDelegate",
+          "class StringDelegate",
+          "fun MemScope",
+          "fun NSString",
+          "fun NSUserDefaults",
+          "fun OSStatus",
+          "fun Settings",
+          "fun String",
+          "fun addKeychainItem",
+          "fun addListener",
+          "fun addOrUpdateKeychainItem",
+          "fun archiveNumber",
+          "fun clear",
+          "fun create",
+          "fun getInt",
+          "fun getIntOrNull",
+          "fun getKeychainItem",
+          "fun hasKey",
+          "fun hasKeychainItem",
+          "fun putInt",
+          "fun remove",
+          "fun removeKeychainItem",
+          "fun unarchiveNumber",
+          "fun updateKeychainItem",
+          "interface Factory",
+          "interface Settings"
+        ]
+      },
+      "cookbook": "cookbook/settings-storage.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.russhwolf:multiplatform-settings"
+    },
+    {
+      "capability": "Multiplatform Settings coroutines",
+      "coordinate": "com.russhwolf:multiplatform-settings-coroutines",
+      "version": "1.3.0-0.3.0",
+      "gav": "com.russhwolf:multiplatform-settings-coroutines:1.3.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/russhwolf/multiplatform-settings-coroutines/1.3.0-0.3.0/multiplatform-settings-coroutines-1.3.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/russhwolf/multiplatform-settings-coroutines/1.3.0-0.3.0/multiplatform-settings-coroutines-1.3.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/settings-storage.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.russhwolf:multiplatform-settings-coroutines"
+    },
+    {
+      "capability": "Multiplatform Settings serialization",
+      "coordinate": "com.russhwolf:multiplatform-settings-serialization",
+      "version": "1.3.0-0.3.0",
+      "gav": "com.russhwolf:multiplatform-settings-serialization:1.3.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/russhwolf/multiplatform-settings-serialization/1.3.0-0.3.0/multiplatform-settings-serialization-1.3.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/russhwolf/multiplatform-settings-serialization/1.3.0-0.3.0/multiplatform-settings-serialization-1.3.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/settings-storage.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.russhwolf:multiplatform-settings-serialization"
+    },
+    {
+      "capability": "AndroidX SQLite bundled",
+      "coordinate": "androidx.sqlite:sqlite-bundled",
+      "version": "2.7.0-alpha01-0.3.0",
+      "gav": "androidx.sqlite:sqlite-bundled:2.7.0-alpha01-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/androidx/sqlite/sqlite-bundled/2.7.0-alpha01-0.3.0/sqlite-bundled-2.7.0-alpha01-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/androidx/sqlite/sqlite-bundled/2.7.0-alpha01-0.3.0/sqlite-bundled-2.7.0-alpha01-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "androidx.sqlite:sqlite-bundled"
+    },
+    {
+      "capability": "AndroidX SQLite framework",
+      "coordinate": "androidx.sqlite:sqlite-framework",
+      "version": "2.7.0-alpha01-0.3.0",
+      "gav": "androidx.sqlite:sqlite-framework:2.7.0-alpha01-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/androidx/sqlite/sqlite-framework/2.7.0-alpha01-0.3.0/sqlite-framework-2.7.0-alpha01-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/androidx/sqlite/sqlite-framework/2.7.0-alpha01-0.3.0/sqlite-framework-2.7.0-alpha01-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "androidx.sqlite:sqlite-framework"
+    },
+    {
+      "capability": "Koin core",
+      "coordinate": "io.insert-koin:koin-core",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-core:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core/4.1.1-0.3.0/koin-core-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core/4.1.1-0.3.0/koin-core-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [
+          "org.koin.core",
+          "org.koin.core.annotation",
+          "org.koin.core.component",
+          "org.koin.core.context",
+          "org.koin.core.definition",
+          "org.koin.core.error",
+          "org.koin.core.extension",
+          "org.koin.core.instance",
+          "org.koin.core.logger",
+          "org.koin.core.module",
+          "org.koin.core.module.dsl",
+          "org.koin.core.option",
+          "org.koin.core.parameter",
+          "org.koin.core.qualifier",
+          "org.koin.core.registry",
+          "org.koin.core.resolution",
+          "org.koin.core.scope",
+          "org.koin.core.time",
+          "org.koin.dsl",
+          "org.koin.ext",
+          "org.koin.mp"
+        ],
+        "declarations": [
+          "class BeanDefinition",
+          "class Callbacks",
+          "class ClosedScopeException",
+          "class DefinitionOverrideException",
+          "class DefinitionParameterException",
+          "class ExtensionManager",
+          "class FactoryInstanceFactory",
+          "class InstanceCreationException",
+          "class Kind",
+          "class Koin",
+          "class KoinApplication",
+          "class KoinApplicationAlreadyStartedException",
+          "class KoinDefinition",
+          "class KoinExperimentalAPI",
+          "class KoinInternalApi",
+          "class MissingPropertyException",
+          "class MissingScopeValueException",
+          "class NoDefinitionFoundException",
+          "class NoParameterFoundException",
+          "class NoPropertyFileFoundException",
+          "class NoScopeDefFoundException",
+          "class ResolutionContext",
+          "class ScopeAlreadyCreatedException",
+          "class ScopeNotCreatedException",
+          "fun allowOverride",
+          "fun close",
+          "fun create",
+          "fun createEagerInstances",
+          "fun createScope",
+          "fun deleteProperty",
+          "fun deleteScope",
+          "fun get",
+          "fun getKoin",
+          "fun getOrCreateScope",
+          "fun getOrNull",
+          "fun getScope",
+          "fun getScopeOrNull",
+          "fun init",
+          "fun loadKoinModules",
+          "fun loadModules",
+          "fun logger",
+          "fun modules",
+          "fun newContextForScope",
+          "fun onClose",
+          "fun onRegister",
+          "fun options",
+          "fun printLogger",
+          "fun properties",
+          "fun setProperty",
+          "fun setupLogger",
+          "fun startKoin",
+          "fun stopKoin",
+          "fun unloadKoinModules",
+          "fun unloadModules",
+          "interface KoinComponent",
+          "interface KoinContext",
+          "interface KoinExtension",
+          "interface KoinScopeComponent",
+          "typealias Definition",
+          "typealias IndexKey",
+          "typealias OnCloseCallback"
+        ]
+      },
+      "cookbook": "cookbook/dependency-injection.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-core"
+    },
+    {
+      "capability": "Koin compose",
+      "coordinate": "io.insert-koin:koin-compose",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-compose:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-compose/4.1.1-0.3.0/koin-compose-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-compose/4.1.1-0.3.0/koin-compose-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/dependency-injection.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-compose"
+    },
+    {
+      "capability": "Koin compose viewmodel",
+      "coordinate": "io.insert-koin:koin-compose-viewmodel",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-compose-viewmodel:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-compose-viewmodel/4.1.1-0.3.0/koin-compose-viewmodel-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-compose-viewmodel/4.1.1-0.3.0/koin-compose-viewmodel-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": "cookbook/dependency-injection.md",
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-compose-viewmodel"
+    },
+    {
+      "capability": "Koin compose viewmodel navigation",
+      "coordinate": "io.insert-koin:koin-compose-viewmodel-navigation",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-compose-viewmodel-navigation:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-compose-viewmodel-navigation/4.1.1-0.3.0/koin-compose-viewmodel-navigation-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-compose-viewmodel-navigation/4.1.1-0.3.0/koin-compose-viewmodel-navigation-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-compose-viewmodel-navigation"
+    },
+    {
+      "capability": "Koin core annotations",
+      "coordinate": "io.insert-koin:koin-core-annotations",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-core-annotations:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core-annotations/4.1.1-0.3.0/koin-core-annotations-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core-annotations/4.1.1-0.3.0/koin-core-annotations-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-core-annotations"
+    },
+    {
+      "capability": "Koin core coroutines",
+      "coordinate": "io.insert-koin:koin-core-coroutines",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-core-coroutines:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core-coroutines/4.1.1-0.3.0/koin-core-coroutines-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core-coroutines/4.1.1-0.3.0/koin-core-coroutines-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-core-coroutines"
+    },
+    {
+      "capability": "Koin core viewmodel",
+      "coordinate": "io.insert-koin:koin-core-viewmodel",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-core-viewmodel:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core-viewmodel/4.1.1-0.3.0/koin-core-viewmodel-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-core-viewmodel/4.1.1-0.3.0/koin-core-viewmodel-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-core-viewmodel"
+    },
+    {
+      "capability": "Koin Ktor",
+      "coordinate": "io.insert-koin:koin-ktor",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-ktor:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-ktor/4.1.1-0.3.0/koin-ktor-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-ktor/4.1.1-0.3.0/koin-ktor-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-ktor"
+    },
+    {
+      "capability": "Koin test",
+      "coordinate": "io.insert-koin:koin-test",
+      "version": "4.1.1-0.3.0",
+      "gav": "io.insert-koin:koin-test:4.1.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-test/4.1.1-0.3.0/koin-test-4.1.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-test/4.1.1-0.3.0/koin-test-4.1.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-test"
+    },
+    {
+      "capability": "Koin annotations",
+      "coordinate": "io.insert-koin:koin-annotations",
+      "version": "2.3.1-0.3.0",
+      "gav": "io.insert-koin:koin-annotations:2.3.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-annotations/2.3.1-0.3.0/koin-annotations-2.3.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-annotations/2.3.1-0.3.0/koin-annotations-2.3.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-annotations"
+    },
+    {
+      "capability": "Koin KSP compiler",
+      "coordinate": "io.insert-koin:koin-ksp-compiler",
+      "version": "2.3.1-0.3.0",
+      "gav": "io.insert-koin:koin-ksp-compiler:2.3.1-0.3.0",
+      "target_support": {
+        "ohosArm64": false,
+        "ohosX64": false,
+        "android": false,
+        "ios": false,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-ksp-compiler/2.3.1-0.3.0/koin-ksp-compiler-2.3.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/insert-koin/koin-ksp-compiler/2.3.1-0.3.0/koin-ksp-compiler-2.3.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.insert-koin:koin-ksp-compiler"
+    },
+    {
+      "capability": "Kodein DI",
+      "coordinate": "org.kodein.di:kodein-di",
+      "version": "7.31.0-0.3.0",
+      "gav": "org.kodein.di:kodein-di:7.31.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/kodein/di/kodein-di/7.31.0-0.3.0/kodein-di-7.31.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/kodein/di/kodein-di/7.31.0-0.3.0/kodein-di-7.31.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.kodein.di:kodein-di"
+    },
+    {
+      "capability": "Kodein DI conf",
+      "coordinate": "org.kodein.di:kodein-di-conf",
+      "version": "7.31.0-0.3.0",
+      "gav": "org.kodein.di:kodein-di-conf:7.31.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/kodein/di/kodein-di-conf/7.31.0-0.3.0/kodein-di-conf-7.31.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/kodein/di/kodein-di-conf/7.31.0-0.3.0/kodein-di-conf-7.31.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.kodein.di:kodein-di-conf"
+    },
+    {
+      "capability": "Kodein DI Compose",
+      "coordinate": "org.kodein.di:kodein-di-framework-compose",
+      "version": "7.31.0-0.3.0",
+      "gav": "org.kodein.di:kodein-di-framework-compose:7.31.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/kodein/di/kodein-di-framework-compose/7.31.0-0.3.0/kodein-di-framework-compose-7.31.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/kodein/di/kodein-di-framework-compose/7.31.0-0.3.0/kodein-di-framework-compose-7.31.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "org.kodein.di:kodein-di-framework-compose"
+    },
+    {
+      "capability": "FlowRedux",
+      "coordinate": "com.freeletics.flowredux2:flowredux",
+      "version": "2.0.0-0.3.0",
+      "gav": "com.freeletics.flowredux2:flowredux:2.0.0-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/freeletics/flowredux2/flowredux/2.0.0-0.3.0/flowredux-2.0.0-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/freeletics/flowredux2/flowredux/2.0.0-0.3.0/flowredux-2.0.0-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.freeletics.flowredux2:flowredux"
+    },
+    {
+      "capability": "Khonshu state machine",
+      "coordinate": "com.freeletics.khonshu:state-machine",
+      "version": "0.34.4-0.3.0",
+      "gav": "com.freeletics.khonshu:state-machine:0.34.4-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/freeletics/khonshu/state-machine/0.34.4-0.3.0/state-machine-0.34.4-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/freeletics/khonshu/state-machine/0.34.4-0.3.0/state-machine-0.34.4-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.freeletics.khonshu:state-machine"
+    },
+    {
+      "capability": "Workflow runtime",
+      "coordinate": "com.squareup.workflow1:workflow-runtime",
+      "version": "1.24.04-0.3.0",
+      "gav": "com.squareup.workflow1:workflow-runtime:1.24.04-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/squareup/workflow1/workflow-runtime/1.24.04-0.3.0/workflow-runtime-1.24.04-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/squareup/workflow1/workflow-runtime/1.24.04-0.3.0/workflow-runtime-1.24.04-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.squareup.workflow1:workflow-runtime"
+    },
+    {
+      "capability": "Arrow core",
+      "coordinate": "io.arrow-kt:arrow-core",
+      "version": "2.2.0-SNAPSHOT-0.3.0",
+      "gav": "io.arrow-kt:arrow-core:2.2.0-SNAPSHOT-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/arrow-kt/arrow-core/2.2.0-SNAPSHOT-0.3.0/arrow-core-2.2.0-SNAPSHOT-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/arrow-kt/arrow-core/2.2.0-SNAPSHOT-0.3.0/arrow-core-2.2.0-SNAPSHOT-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.arrow-kt:arrow-core"
+    },
+    {
+      "capability": "Arrow fx coroutines",
+      "coordinate": "io.arrow-kt:arrow-fx-coroutines",
+      "version": "2.2.0-SNAPSHOT-0.3.0",
+      "gav": "io.arrow-kt:arrow-fx-coroutines:2.2.0-SNAPSHOT-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/arrow-kt/arrow-fx-coroutines/2.2.0-SNAPSHOT-0.3.0/arrow-fx-coroutines-2.2.0-SNAPSHOT-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/arrow-kt/arrow-fx-coroutines/2.2.0-SNAPSHOT-0.3.0/arrow-fx-coroutines-2.2.0-SNAPSHOT-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.arrow-kt:arrow-fx-coroutines"
+    },
+    {
+      "capability": "Kotlinx crypto AES",
+      "coordinate": "io.github.andreypfau:kotlinx-crypto-aes",
+      "version": "0.0.5-0.3.0",
+      "gav": "io.github.andreypfau:kotlinx-crypto-aes:0.0.5-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/andreypfau/kotlinx-crypto-aes/0.0.5-0.3.0/kotlinx-crypto-aes-0.0.5-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/andreypfau/kotlinx-crypto-aes/0.0.5-0.3.0/kotlinx-crypto-aes-0.0.5-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.github.andreypfau:kotlinx-crypto-aes"
+    },
+    {
+      "capability": "Kotlinx crypto SHA2",
+      "coordinate": "io.github.andreypfau:kotlinx-crypto-sha2",
+      "version": "0.0.5-0.3.0",
+      "gav": "io.github.andreypfau:kotlinx-crypto-sha2:0.0.5-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/andreypfau/kotlinx-crypto-sha2/0.0.5-0.3.0/kotlinx-crypto-sha2-0.0.5-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/andreypfau/kotlinx-crypto-sha2/0.0.5-0.3.0/kotlinx-crypto-sha2-0.0.5-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.github.andreypfau:kotlinx-crypto-sha2"
+    },
+    {
+      "capability": "Kotlinx crypto HMAC",
+      "coordinate": "io.github.andreypfau:kotlinx-crypto-hmac",
+      "version": "0.0.5-0.3.0",
+      "gav": "io.github.andreypfau:kotlinx-crypto-hmac:0.0.5-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/andreypfau/kotlinx-crypto-hmac/0.0.5-0.3.0/kotlinx-crypto-hmac-0.0.5-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/io/github/andreypfau/kotlinx-crypto-hmac/0.0.5-0.3.0/kotlinx-crypto-hmac-0.0.5-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "io.github.andreypfau:kotlinx-crypto-hmac"
+    },
+    {
+      "capability": "WhatIf",
+      "coordinate": "com.github.skydoves:whatif",
+      "version": "1.2.2-0.3.0",
+      "gav": "com.github.skydoves:whatif:1.2.2-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/github/skydoves/whatif/1.2.2-0.3.0/whatif-1.2.2-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/com/github/skydoves/whatif/1.2.2-0.3.0/whatif-1.2.2-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "com.github.skydoves:whatif"
+    },
+    {
+      "capability": "Kermit logging",
+      "coordinate": "co.touchlab:kermit",
+      "version": "2.0.8-0.3.0",
+      "gav": "co.touchlab:kermit:2.0.8-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/co/touchlab/kermit/2.0.8-0.3.0/kermit-2.0.8-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/co/touchlab/kermit/2.0.8-0.3.0/kermit-2.0.8-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "co.touchlab:kermit"
+    },
+    {
+      "capability": "Kermit OHOS artifact",
+      "coordinate": "co.touchlab:kermit-ohosarm64",
+      "version": "2.0.8-0.3.0",
+      "gav": "co.touchlab:kermit-ohosarm64:2.0.8-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": false,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/co/touchlab/kermit-ohosarm64/2.0.8-0.3.0/kermit-ohosarm64-2.0.8-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/co/touchlab/kermit-ohosarm64/2.0.8-0.3.0/kermit-ohosarm64-2.0.8-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "co.touchlab:kermit-ohosarm64"
+    },
+    {
+      "capability": "Paging common",
+      "coordinate": "app.cash.paging:paging-common",
+      "version": "3.3.0-alpha02-0.5.1-0.3.0",
+      "gav": "app.cash.paging:paging-common:3.3.0-alpha02-0.5.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": false,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/paging/paging-common/3.3.0-alpha02-0.5.1-0.3.0/paging-common-3.3.0-alpha02-0.5.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/paging/paging-common/3.3.0-alpha02-0.5.1-0.3.0/paging-common-3.3.0-alpha02-0.5.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "app.cash.paging:paging-common"
+    },
+    {
+      "capability": "Turbine",
+      "coordinate": "app.cash.turbine:turbine",
+      "version": "1.2.1-0.3.0",
+      "gav": "app.cash.turbine:turbine:1.2.1-0.3.0",
+      "target_support": {
+        "ohosArm64": true,
+        "ohosX64": false,
+        "android": true,
+        "ios": true,
+        "jvm": true
+      },
+      "metadata": {
+        "pom_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/turbine/turbine/1.2.1-0.3.0/turbine-1.2.1-0.3.0.pom",
+        "module_url": "https://maven.eazytec-cloud.com/nexus/repository/maven-public/app/cash/turbine/turbine/1.2.1-0.3.0/turbine-1.2.1-0.3.0.module"
+      },
+      "api_summary": {
+        "packages": [],
+        "declarations": []
+      },
+      "cookbook": null,
+      "evidence_level": "metadata",
+      "status": "available",
+      "name": "app.cash.turbine:turbine"
+    }
+  ],
+  "evidence_note": "Compact metadata and symbol samples only. Verify against the pinned target before use."
+}
