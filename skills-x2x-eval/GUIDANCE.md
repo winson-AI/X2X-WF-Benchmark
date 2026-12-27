@@ -6,7 +6,7 @@
 
 ## 1. 定位技能并检查环境
 
-使用 Bash 或 Zsh，先进入包含 `package.json`、`GUIDANCE.md` 和 `x2x-eval/` 的**包根目录**。仓库中的位置为 `packages/skills-x2x-eval/`，npm 安装后为 `node_modules/harmony-skills-x2x-eval/`。后续命令在同一终端中执行。
+使用 Bash 或 Zsh，先进入包含 `package.json`、`GUIDANCE.md` 和 `x2x-eval/` 的**包根目录**。仓库中的位置为 `skills-x2x-eval/`，npm 安装后为 `node_modules/@winson_ai/x2x-eval/`。后续命令在同一终端中执行。
 
 ```bash
 export SKILL_DIR="$PWD/x2x-eval"

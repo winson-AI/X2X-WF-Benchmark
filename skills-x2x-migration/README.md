@@ -10,6 +10,8 @@
 
 ## 安装后从技能路径启动
 
+公共包发布后，在使用方项目运行 `npm install @winson_ai/x2x-migration`。本地安装可运行 `npm install /path/to/X2X-WF-Benchmark/skills-x2x-migration`。将 `node_modules/@winson_ai/x2x-migration/x2x-migration/` 下的 13 个角色目录并列放入宿主的技能目录，保留各角色内部的脚本、索引和参考资料。
+
 宿主提供已安装的 x2x-migration-orchestrator 技能目录 ENTRY。使用项目配置文件 PROFILE 运行下列命令。安装器可以只复制各个技能目录，无需保留仓库、示例或包根。
 
 ```bash

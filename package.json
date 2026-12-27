@@ -1,0 +1,8 @@
+{
+  "name": "@winson_ai/x2x-wf-benchmark",
+  "private": true,
+  "workspaces": [
+    "skills-x2x-migration",
+    "skills-x2x-eval"
+  ]
+}

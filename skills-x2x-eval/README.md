@@ -1,4 +1,4 @@
-# harmony-skills-x2x-eval
+# @winson_ai/x2x-eval
 
 用同一组输入比较两个实现，定位界面、功能、埋点和代码质量差异。适用于跨框架迁移、重构验收、版本回归和已有证据复核。`source` 表示基线，`target` 表示待评实现，两端的技术栈、数据格式与采集方式分别配置。
 
@@ -40,17 +40,19 @@
 
 ## 安装与使用
 
+公共包发布后，在使用方项目运行 `npm install @winson_ai/x2x-eval`。
+
 从仓库根目录检查本地包内容，或在使用方项目中安装本地包。npm 包内包含技能文件和手册。请单独准备 Python 3.9 或更高版本，按[环境依赖清单](x2x-eval/dependencies.yaml)选择所需工具和 Python 包。手册中的离线工程卫生示例只需 Python 标准库。
 
 ```bash
 # 在仓库根目录预览打包清单
-(cd packages/skills-x2x-eval && npm pack --dry-run)
+(cd skills-x2x-eval && npm pack --dry-run)
 
 # 在使用方项目中安装，将路径替换为本地仓库的绝对路径
-npm install /path/to/harmony-skills/packages/skills-x2x-eval
+npm install /path/to/X2X-WF-Benchmark/skills-x2x-eval
 ```
 
-安装后将 `node_modules/harmony-skills-x2x-eval/` 下的 `x2x-eval/` 和 `x2x-capture/` 两个目录并排复制到 Agent 的技能发现路径。仅离线评估可单独使用 `x2x-eval/`。也可直接从仓库运行 Python 脚本，参见[独立操作手册](GUIDANCE.md)。
+安装后将 `node_modules/@winson_ai/x2x-eval/` 下的 `x2x-eval/` 和 `x2x-capture/` 两个目录并排复制到 Agent 的技能发现路径。仅离线评估可单独使用 `x2x-eval/`。也可直接从仓库运行 Python 脚本，参见[独立操作手册](GUIDANCE.md)。
 
 ### 调用示例
 
@@ -74,4 +76,4 @@ npm install /path/to/harmony-skills/packages/skills-x2x-eval
 
 ## 仓库与许可
 
-[Harmony Skills](https://gitcode.com/OpenHarmonyToolkitsPlaza/harmony-skills) · `packages/skills-x2x-eval` · MIT
+[X2X-WF-Benchmark](https://github.com/winson-AI/X2X-WF-Benchmark) · `skills-x2x-eval` · MIT

@@ -1,9 +1,9 @@
 {
-  "name": "harmony-skills-x2x-eval",
+  "name": "@winson_ai/x2x-eval",
   "version": "1.1.2",
   "description": "双端实现评估技能，核验 UI 还原度、功能与埋点一致性、代码质量和性能，生成可追溯的评估报告",
   "keywords": [
-    "harmony-suit-skills",
+    "x2x-wf-benchmark",
     "x2x-eval",
     "x2x-capture",
     "ui-fidelity",
@@ -13,13 +13,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://gitcode.com/OpenHarmonyToolkitsPlaza/harmony-skills.git",
-    "directory": "packages/skills-x2x-eval"
+    "url": "git+https://github.com/winson-AI/X2X-WF-Benchmark.git",
+    "directory": "skills-x2x-eval"
   },
-  "homepage": "https://gitcode.com/OpenHarmonyToolkitsPlaza/harmony-skills",
-  "author": "",
+  "homepage": "https://github.com/winson-AI/X2X-WF-Benchmark#readme",
+  "author": "winson_ai",
   "bugs": {
-    "url": "https://gitcode.com/OpenHarmonyToolkitsPlaza/harmony-skills/issues"
+    "url": "https://github.com/winson-AI/X2X-WF-Benchmark/issues"
   },
   "files": [
     "x2x-eval",
@@ -27,5 +27,8 @@
     "GUIDANCE.md",
     "!**/__pycache__/**",
     "!**/*.pyc"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

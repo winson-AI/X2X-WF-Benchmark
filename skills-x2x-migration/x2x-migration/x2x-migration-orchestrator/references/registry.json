@@ -1,5 +1,5 @@
 {
-  "library": {"skill":"x2x-knowledge-manager","index":"knowledge/index.json","schema":"knowledge","package":"harmony-skills-x2x-migration"},
+  "library": {"skill":"x2x-knowledge-manager","index":"knowledge/index.json","schema":"knowledge","package":"@winson_ai/x2x-migration"},
   "sliceAdapters": {"mobile":{"source":{"platform":"android"},"target":{"framework":["kmp","cmp","kuikly"]}}},
   "sliceAliases": {"rxjava-to-flow": "reactive-streams", "kmp-boundaries": "platform-boundaries"},
   "artifactIds": [
