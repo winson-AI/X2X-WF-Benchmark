@@ -67,11 +67,21 @@ def locate(spec, routing, base, pinned):
     roots = [base / Path(p).expanduser() for p in roots]
     roots += [Path(p).expanduser() for p in os.environ.get("X2X_SKILL_ROOTS","").split(os.pathsep) if p]
     explicit = routing.get("skillPaths", {}).get(name)
+    if name == "x2x-eval" and name in routing.get("skillPaths", {}):
+        if not isinstance(explicit, str) or not explicit.strip():
+            raise ValueError("invalid explicit x2x-eval skill path")
     if explicit:
         path = base / Path(explicit).expanduser()
         candidates = [path.parent if path.name == "SKILL.md" else path]
     else:
         candidates = [root / name for root in [*roots, ENTRY.parent]]
+        if name == "x2x-eval" and ENTRY.parent.name == "x2x-migration":
+            package = ENTRY.parent.parent
+            candidates.append(package / "node_modules/@winson_ai/x2x-eval/x2x-eval")
+            if package.parent.name == "@winson_ai":
+                candidates.append(package.parent / "x2x-eval/x2x-eval")
+            if package.name == "skills-x2x-migration":
+                candidates.append(package.parent / "skills-x2x-eval/x2x-eval")
     index = spec["index"]
     for candidate in candidates:
         if not candidate.exists() and not candidate.is_symlink():

@@ -4,6 +4,7 @@
   "title": "X2X 迁移执行状态",
   "type": "object",
   "required": [
+    "workflowPlan",
     "profileSha256", "artifactPair", "routeSha256",
     "planSha256",
     "authors",
@@ -25,6 +26,9 @@
     "resumeCommand"
   ],
   "properties": {
+    "workflowPlan": {"type":"object","required":["files","adapter","planning"]},
+    "workflowFeedback": {"type":"object","additionalProperties":{"type":"object","required":["status","route"]}},
+    "evaluation": {"type":"object","required":["mode","planSha256","cases","paths","pending"]},
     "profileSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
     "routeSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
     "artifactPair": {"type":"object","required":["source","target","directory"]},

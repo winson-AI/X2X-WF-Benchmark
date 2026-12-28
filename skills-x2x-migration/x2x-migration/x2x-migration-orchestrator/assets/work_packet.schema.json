@@ -4,6 +4,7 @@
   "title": "X2X 迁移工作包",
   "type": "object",
   "required": [
+    "requiredEvaluation",
     "planSha256",
     "taskWaves",
     "pathIds", "repairGroups",
@@ -22,6 +23,16 @@
     "generatedAt"
   ],
   "properties": {
+    "requiredEvaluation": {
+      "type":"object","required":["plan","cases","pending"],
+      "properties":{
+        "plan":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+        "cases":{"type":"object","minProperties":1},
+        "pending":{"type":"object"}
+      },
+      "additionalProperties":false
+    },
+    "evaluation": {"type":"object","required":["mode","planSha256","cases","pending"]},
     "auditFindings": {
       "type":"object","minProperties":1,
       "additionalProperties":{

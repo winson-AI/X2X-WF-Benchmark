@@ -1765,6 +1765,9 @@ dict(ok=True, resolvedFindings=[dict(id=item["id"], status="PASS", cause="missin
         result = self.execute()
         self.assertEqual(result["status"], "NEEDS_REPLAN", result)
         self.assertEqual(result["gaps"][0]["remediation"], "REPAIR_BEHAVIOR")
+        feedback = result["requiredEvaluation"]["rows"][0]["CASE-1"]
+        self.assertEqual(feedback["differences"], [])
+        self.assertIn("fact:refund", feedback["repairChannels"])
 
     def test_unrelated_bad_trace_cannot_hide_an_independent_argument_difference(self):
         self.refund_trace()

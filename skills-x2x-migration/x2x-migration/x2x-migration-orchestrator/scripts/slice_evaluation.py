@@ -1,7 +1,9 @@
-"""Run the optional evaluator only after the native slice verifier bound the raw observations."""
+"""Evaluate verified slice observations before approval and reconcile additional metrics."""
 import evidence
 import governance as gov
 import stability
+import workflow_evaluation
+import workflow_slices
 
 
 def _plan(root, entry):
@@ -12,6 +14,8 @@ def _plan(root, entry):
 
 
 def freeze(context, state, plan, write):
+    state["workflowPlan"] = workflow_evaluation.prepare(context.cfg, plan["paths"], context.base, single=False)
+    state.pop("workflowFeedback", None)
     policy = context.cfg.get("policy", {})
     if "evaluation" not in policy:
         return
@@ -145,8 +149,11 @@ def _record(state, entry, spec, summary, final, passed):
 
 def assess(root, state, model, document, *, passed):
     """Keep native outcomes unchanged. Only an approved transition can be reopened by goals."""
+    workflow_slices.assess(root, state, model, document, passed)
     entry = state.get("evaluation")
     if not entry or not entry["cases"]:
+        if passed:
+            _unchanged(root, state, model, document)
         return set()
     try:
         affected = _assess(root, state, model, document, entry, passed)
@@ -156,15 +163,19 @@ def assess(root, state, model, document, *, passed):
         entry["error"] = str(exc)
         affected = set()
     if passed:
-        # Advisory failures are isolated. Changes to the native proof always invalidate approval.
-        active = {r["acceptanceId"] for r in document["acceptanceResults"]}
-        gov.require(gov.baseline(model["plan"], root.parent, active) == state["baseline"],
-                    "code changed during evaluation")
-        outcomes = (model.get("scenarioRound") or {}).get("outcomes", {})
-        for row in outcomes.values():
-            for name, stamp in row["refs"].items():
-                gov.require(gov.sha(gov.local(root, name)) == stamp, "changed native evaluation evidence: " + name)
+        _unchanged(root, state, model, document)
     return affected
+
+
+def _unchanged(root, state, model, document):
+    # Advisory failures are isolated. Changes to the native proof always invalidate approval.
+    active = {r["acceptanceId"] for r in document["acceptanceResults"]}
+    gov.require(gov.baseline(model["plan"], root.parent, active) == state["baseline"],
+                "code changed during evaluation")
+    outcomes = (model.get("scenarioRound") or {}).get("outcomes", {})
+    for row in outcomes.values():
+        for name, stamp in row["refs"].items():
+            gov.require(gov.sha(gov.local(root, name)) == stamp, "changed native evaluation evidence: " + name)
 
 
 def _assess(root, state, model, document, entry, passed):

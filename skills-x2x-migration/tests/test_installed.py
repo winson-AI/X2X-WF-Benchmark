@@ -23,6 +23,8 @@ class Installed(unittest.TestCase):
         self.root = self.base / "my skills"
         self.entry = self.root / ENTRY.name
         shutil.copytree(ENTRY, self.entry, ignore=shutil.ignore_patterns("tests", "__pycache__"))
+        from workflow_fixture import install_evaluator
+        install_evaluator(self.root)
         self.target = self.root / MANAGER.name
         self.project = self.base / "project"
         from projects import prepare

@@ -190,6 +190,10 @@ class SliceEvidence(unittest.TestCase):
     def test_repair_one_path_replays_both_with_new_runs(self):
         self.freeze()
         first = self.reject_first()
+        rows = get(self.state)["workflowFeedback"]
+        self.assertEqual((rows["A"]["status"], rows["B"]["status"]), ("FAIL", "PASS"))
+        decision = rows["A"]["receipts"][0]["reply"]["result"]["rows"]["A"]
+        self.assertIn("interactions", decision["repairChannels"])
         ready = self.request(repaired=True)
         retry = get(self.check(ready, 0))
         for pid in ("A", "B"):

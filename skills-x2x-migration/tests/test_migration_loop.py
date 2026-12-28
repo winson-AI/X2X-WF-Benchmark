@@ -906,6 +906,15 @@ class MigrationLoopTest(unittest.TestCase):
         self.assertEqual(packet["phase"], "remediation")
         self.assertEqual(packet["acceptanceIds"], ["acc.one"])
 
+    def write_final(self, path, final):
+        rows = final["acceptanceResults"]
+        sample = self.read_json(self.slice_result(verdict=final["finalStatus"],
+                                                  statuses={r["acceptanceId"]: r["status"] for r in rows}))
+        final["checks"] = sample["checks"]
+        for row, result in zip(rows, sample["acceptanceResults"]):
+            row["evidenceIds"] = result["checkIds"]
+        self.write_json(path, final)
+
     def test_final_external_blocker_can_return_to_final_validation(self) -> None:
         self.complete_all_slices()
         self.request_final_validation()
@@ -926,7 +935,7 @@ class MigrationLoopTest(unittest.TestCase):
             ],
         }
         final_path = self.migration_dir / "validation_result.json"
-        self.write_json(final_path, final)
+        self.write_final(final_path, final)
         blocked = self.run_loop(
             "apply-final-result",
             "--result",
@@ -969,7 +978,7 @@ class MigrationLoopTest(unittest.TestCase):
             ],
         }
         final_path = self.migration_dir / "validation_result.json"
-        self.write_json(final_path, final)
+        self.write_final(final_path, final)
         if final["finalStatus"] == "PASS":
             evidence = self.migration_dir / "review.txt"
             evidence.write_text("reviewed fixture")
@@ -1017,7 +1026,7 @@ class MigrationLoopTest(unittest.TestCase):
             ],
         }
         final_path = self.migration_dir / "validation_result.json"
-        self.write_json(final_path, final)
+        self.write_final(final_path, final)
         result = self.run_loop(
             "apply-final-result",
             "--result",

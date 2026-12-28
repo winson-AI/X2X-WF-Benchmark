@@ -176,6 +176,15 @@ class SupplementalEvidence(unittest.TestCase):
             spec = dict(acceptanceId="sum", assets=[], facets={})
             plan = dict(tasks=[], testDesigner="designer", paths=[
                 dict(spec, id="A", facets={"data": {}}), dict(spec, id="B")])
+            import workflow_evaluation as workflow
+            frozen = state["workflowPlan"] = workflow.prepare({}, plan["paths"], root, single=False)
+            state["workflowFeedback"] = {}
+            for case in frozen["planning"]["request"]["cases"]:
+                pid = case["id"]
+                pair = workflow.pair(case, {}, {}, [pid], codes=[0])
+                receipt = workflow.assess(frozen, {pid: pair}, 2, 1, 1, {})
+                state["baseline"] = {}
+                state["workflowFeedback"][pid] = dict(status="PASS", route=None, receipts=[receipt])
             latest = {"A": (dict(refs={"observations-r2.json": "missing"}), {}), "B": (dict(refs={}), {})}
             issues = delivery_review.slice_issues(root, None, state, plan, latest)
             self.assertEqual(set(issues), {"A"})

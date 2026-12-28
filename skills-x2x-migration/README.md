@@ -10,7 +10,7 @@
 
 ## 安装后从技能路径启动
 
-公共包发布后，在使用方项目运行 `npm install @winson_ai/x2x-migration`。本地安装可运行 `npm install /path/to/X2X-WF-Benchmark/skills-x2x-migration`。将 `node_modules/@winson_ai/x2x-migration/x2x-migration/` 下的 13 个角色目录并列放入宿主的技能目录，保留各角色内部的脚本、索引和参考资料。
+公共包发布后，在使用方项目运行 `npm install @winson_ai/x2x-migration`。本地安装可运行 `npm install /path/to/X2X-WF-Benchmark/skills-x2x-migration`。迁移依赖同作用域的 x2x-eval。执行 `npx --no-install x2x-skills install` 和 `npx --no-install x2x-skills doctor` 注册并核对 15 个技能。源码开发先在仓库根目录执行 `npm ci`。
 
 宿主提供已安装的 x2x-migration-orchestrator 技能目录 ENTRY。使用项目配置文件 PROFILE 运行下列命令。安装器可以只复制各个技能目录，无需保留仓库、示例或包根。
 
@@ -56,7 +56,9 @@ flowchart TD
     G -->|slices| I[实测规划路径后冻结，逐片实施复验]
     H --> J[核对执行身份、调用先后、逐次写入与三维证据]
     I --> J
-    J --> K{验证与独立审计}
+    J --> EV{x2x-eval 逐样本核验源端契约}
+    EV -->|满足| K{验证与独立审计}
+    EV -->|差异或缺证| L
     K -->|实现或证据问题| L[按原样本修复或补采]
     L -->|实现差异| R[对照源端源码、截图、DOM 与事件调整目标代码]
     R --> S[重新构建、预览与原路径回放]
@@ -185,6 +187,6 @@ cat "$D/report/assessment.md"
 
 [执行与验收契约](x2x-migration/x2x-migration-orchestrator/references/live-verification.md)说明如何绑定双端设备与构建、审查源端局部渲染波动、按动作检查业务集合，并在源码复验时保护已恢复的业务行为。
 
-## 可选评估
+## 必需评估
 
-默认独立运行。可按源端范围对接 x2x-eval，核对 UI、DOM、Path 的状态与步骤覆盖，按显式目标追加源码修复、构建预览和多样本复验。详见[可选评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。
+每轮按源端范围调用 x2x-eval，核对 UI、DOM、Path 的状态与步骤覆盖，按显式目标追加源码修复、构建预览和多样本复验。详见[必需评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。

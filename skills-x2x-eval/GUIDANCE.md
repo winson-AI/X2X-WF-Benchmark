@@ -383,4 +383,4 @@ python3 "$SKILL_DIR/scripts/eval_intent_router.py" --config "$CFG" --phase verif
 
 已有双端交付清单时，可按[源端指标计划](x2x-eval/references/metric-plan.md)逐项复核三维指标。逐状态对照计划分母、有效源端、可比项及失败项，区分补证和源码修复。动作后页面和步骤组件使用各自的采集回执。
 
-迁移控制器也可按[可选评估入口](x2x-eval/references/metric-plan.md#可选评估入口)调用 `scripts/evaluation_adapter.py`。先用 `--describe` 核对依赖、通道和可用指标，再为每轮选择新的输出目录和结果文件。请保留[各端执行标识](x2x-eval/references/cross-skill-handoff.md#双端执行身份)，用同一份源端计划检查目标端改动后的构建预览。命令退出成功只表示产出了诊断结果，正式交付仍需通过原生验收。
+迁移控制器也可按[附加测量入口](x2x-eval/references/metric-plan.md#附加测量入口)调用 `scripts/evaluation_adapter.py`。先用 `--describe` 核对依赖、通道和可用指标，再为每轮选择新的输出目录和结果文件。请保留[各端执行标识](x2x-eval/references/cross-skill-handoff.md#双端执行身份)，用同一份源端计划检查目标端改动后的构建预览。命令退出成功只表示产出了诊断结果，正式交付仍需通过原生验收。

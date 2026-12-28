@@ -1,4 +1,4 @@
-"""Resolve an optional evaluator and freeze source obligations before target observations exist."""
+"""Resolve additional metric measurements and freeze source obligations before target observations exist."""
 import os
 from pathlib import Path
 import shutil

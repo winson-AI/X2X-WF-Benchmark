@@ -1,6 +1,6 @@
 {
   "name": "@winson_ai/x2x-migration",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "通用源端到目标端迁移，支持 OpenSpec、测试驱动、双端运行取证、迭代修复与独立审计",
   "keywords": [
     "x2x-wf-benchmark",
@@ -19,6 +19,7 @@
   },
   "files": [
     "x2x-migration",
+    "bin",
     "examples",
     "GUIDANCE.md",
     "CAPABILITIES.md",
@@ -39,5 +40,11 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "bin": {
+    "x2x-skills": "bin/x2x-skills.cjs"
+  },
+  "dependencies": {
+    "@winson_ai/x2x-eval": "1.2.0"
   }
 }

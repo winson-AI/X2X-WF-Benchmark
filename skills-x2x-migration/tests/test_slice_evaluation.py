@@ -212,3 +212,20 @@ else:
         self.assertEqual(outcome["result"], "WORK_READY")
         self.assertEqual(outcome["evaluation"]["offsets"], {})
         self.assertEqual({r["route"] for r in get(self.flow.state)["pendingReplays"]}, {"TEST"})
+
+    @unittest.skipUnless(DECODERS, "image decoders")
+    def test_required_feedback_tracks_verified_prefix_without_crediting_unrun_samples(self):
+        self.policy.update(mode="disabled")
+        self.env.cfg["policy"]["targetSamples"] = 2
+        self.freeze()
+        (self.root / "disabled").touch()
+        ready = self.flow.request(repaired=True)
+        self.flow.check(ready, 1)
+        self.assertEqual(self.flow.verify(ready)["result"], "WORK_READY")
+        feedback = get(self.flow.state)["workflowFeedback"]
+        self.assertEqual(len(feedback["B"]["receipts"]), 2)
+        first, = feedback["A"]["receipts"]
+        self.assertEqual(first["request"]["context"]["count"], 2)
+        self.assertEqual(first["reply"]["result"]["rows"]["A"]["repairChannels"], ["interactions"])
+        packet = get(self.root / "work_packet.json")["requiredEvaluation"]
+        self.assertEqual(set(packet["pending"]), {"A"})

@@ -11,7 +11,7 @@
 | `x2x-eval` | `x2x-eval/SKILL.md` | 选择评估范围、核对证据、计算分项指标、生成报告并检查交付完整性 |
 | `x2x-capture` | [采集入口](x2x-capture/SKILL.md) | 根据评估请求准备设备与应用，按状态获取截图、录屏、界面树和操作证据 |
 
-迁移工作流可通过[独立评估入口](x2x-eval/references/metric-plan.md#可选评估入口)探测当前可用能力，用冻结的源端计划逐轮复测 UI、DOM 和 Path。结果保留失败与缺证原因，供调用方安排修复和复验。单独评估无需安装迁移技能。
+迁移工作流依赖 [必需评估协议](x2x-eval/references/cross-skill-handoff.md)，还可通过[独立评估入口](x2x-eval/references/metric-plan.md#附加测量入口)探测当前可用能力，用冻结的源端计划逐轮复测 UI、DOM 和 Path。结果保留失败与缺证原因，供调用方安排修复和复验。单独评估无需安装迁移技能。
 
 已有证据可直接评估。需要新增证据时，`x2x-eval` 根据状态清单生成请求，调用 `x2x-capture` 或项目自定义 Hook。两端可独立选择采集方式。参见[采集协议](x2x-eval/references/capture-hook.md)和[配置示例](x2x-eval/config/capture.example.json)。
 

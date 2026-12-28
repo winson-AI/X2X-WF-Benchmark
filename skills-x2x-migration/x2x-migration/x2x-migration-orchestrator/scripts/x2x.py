@@ -20,6 +20,7 @@ import case_quality
 import delivery_review
 import evidence
 import evaluation
+import workflow_evaluation as workflow
 import evaluation_feedback
 import fidelity_checks
 import preview_control
@@ -448,6 +449,18 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
         save(out / "route.json", plan)
         save(out / "result.json", result)
         return result
+    required = None
+    if not exploring:
+        try:
+            required = workflow.prepare(cfg, cases, base)
+        except _RUN_ERRORS as exc:
+            result = dict(status="BLOCKED", route="ENVIRONMENT", reason=str(exc))
+            save(out / "result.json", result)
+            return result
+        path = out / "workflow-plan.json"
+        save(path, required)
+        pinned.update(required["files"])
+        pinned[str(path)] = gov.sha(path)
     evaluator = None if exploring else evaluation.preflight(
         cfg.get("policy", {}), cases, base, pinned, routing=cfg.get("routing"))
     if evaluator:
@@ -490,6 +503,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
     active_case = active_side = None
     collected = {}
     captures_by_case = {}
+    workflow_samples = []
     evaluation_round = None
     external_samples = []
     evaluation_previous = cfg.get("_iteration", {}).get("evaluationHistory")
@@ -514,8 +528,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
     def record_defects(folder, gaps, target, links):
         """Persist independently measured defects even if a later comparison cannot finish."""
         for gap in gaps:
-            gap.update(inputSha256=samples[gap["id"]],
-                       route="REVIEW" if gap["channel"] == "audit" else "IMPLEMENTATION")
+            gap.update(inputSha256=samples[gap["id"]])
+            gap.setdefault("route", "REVIEW" if gap["channel"] == "audit" else "IMPLEMENTATION")
             gap["remediation"] = audit_findings.route(gap)
         batch = scenario_retrospect.run_round(cases, gaps, mapping, after, builds, links)
         for cid, goals in goal_reports.items():
@@ -544,6 +558,11 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                         detail = evaluation_feedback.task(evaluation_round, cid, folder / "evaluation-summary.json")
                         if detail:
                             task["evaluation"] = detail
+            for cid, task in tasks.items():
+                failures = [r["reply"]["result"]["rows"][cid] for r in workflow_samples
+                            if r["reply"]["result"]["rows"][cid]["route"]]
+                if failures:
+                    task["requiredEvaluation"] = failures
             save_evidence(folder / "repair-tasks.json", tasks)
         return batch, tasks
 
@@ -571,6 +590,12 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
         # A later native interruption must retain failures from already checked samples.
         record_evaluation()
         result = dict(status=status, **detail)
+        if required:
+            result["requiredEvaluation"] = dict(skill="x2x-eval", plan=gov.digest(required),
+                                                samples=len(workflow_samples), attempt=attempt,
+                                                receipts=[gov.digest(r) for r in workflow_samples])
+            if workflow_samples:
+                result["requiredEvaluation"]["rows"] = [r["reply"]["result"]["rows"] for r in workflow_samples]
         if evaluator:
             result["evaluation"] = evaluation_feedback.describe(evaluator, evaluation_round)
         if project and "attempts" in detail:
@@ -998,8 +1023,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                      for k,v in c["expected"].items())]
         conflicts = sorted(set(conflicts).union(iteration.conflicts(cfg.get("_iteration", {}), baseline)))
         link = cfg.get("_iteration", {})
-        for cid, required in link.get("sourceHits", {}).items():
-            need(set(required) <= set(source_hits.get(cid, [])), "lost source execution hits: " + cid)
+        for cid, required_hits in link.get("sourceHits", {}).items():
+            need(set(required_hits) <= set(source_hits.get(cid, [])), "lost source execution hits: " + cid)
         for cid, previous in link.get("semantics", {}).items():
             source_execution.retain(previous, semantics.get(cid, {}), cid)
         if "requiredProbes" in link:
@@ -1075,6 +1100,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                 if not edit:
                     return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps)
             attempt = next_attempt
+            workflow_samples.clear()
             folder = out / f"attempt-{attempt:02d}"
             goal_reports = {}
             tracker.next_attempt()
@@ -1245,6 +1271,22 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                             freeze_folder(directory)
                     unchanged()
                     need(manifest(trees["target"]) == after, "target changed during evaluation")
+                try:
+                    receipt, gaps = workflow.compare(required, baseline, observed, gaps, attempt,
+                                                     index + 1, repeats, after, goal_reports)
+                except _RUN_ERRORS as exc:
+                    route = "ENVIRONMENT" if isinstance(exc, (workflow.Unavailable, OSError)) else "REVIEW"
+                    record_evaluation()
+                    record_samples(attempt_folder, series, False)
+                    if sample_gaps:
+                        gaps = metric_repairs.repeated_gaps([*sample_gaps, gaps], goal_reports)
+                    gaps.extend(evaluation_feedback.repairs(evaluation_round))
+                    record_defects(attempt_folder, gaps, target, links)
+                    missing = {c["id"]: dict(requiredEvaluation=dict(status="BLOCKED")) for c in cases}
+                    return finish("BLOCKED", route=route, reason=str(exc), attempts=attempt,
+                                  issues=_partial_findings(missing, gaps, route), gaps=gaps)
+                save_evidence(folder / "workflow-feedback.json", receipt)
+                workflow_samples.append(receipt)
                 if evaluator and evaluator["mode"] == "optimize" and repeats > 1:
                     # Finish the same-build series after measured differences. Keep every failure,
                     # including those seen only before an otherwise successful last observation.
@@ -1283,6 +1325,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             next_ledger = ledger.copy()
             audited = not gaps
             if audited:
+                workflow.verify(required, workflow_samples, set(baseline), attempt, repeats,
+                                candidate=after, baseline=baseline)
                 need(evidence.source_report(cfg, base, cases) == coverage, "changed source coverage")
                 review = {"builds": delivery} if delivery else {}
                 if tracker.enabled:
@@ -1331,7 +1375,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                     published = write_report(diagnostic, tracker.report(set()))
                     if published:
                         frozen[str(published)] = gov.sha(published)
-                diagnosis = {"affected":sorted({g["id"] for g in gaps}),
+                diagnosis = {"requiredEvaluation": [r["reply"]["result"]["rows"] for r in workflow_samples],
+                             "affected":sorted({g["id"] for g in gaps}),
                              "channels":sorted({g["channel"] for g in gaps})}
                 if "diagnose" in cfg["plugins"]:
                     diagnosis.update(hook("diagnose", folder / "diagnose", gaps=gaps, mapping=mapping,
@@ -1560,6 +1605,10 @@ def main():
         elif routing.get("domKnowledge"):
             cfg["_route"] = project if project.get("domKnowledge") else router.resolve(cfg, cases, path.parent, {})
         result = evidence.preflight(cases, cfg, root, single=not args.plan)
+        try:
+            result["requiredEvaluation"] = workflow.prepare(cfg, cases, path.parent, single=not args.plan)
+        except _RUN_ERRORS as exc:
+            result["issues"].append(dict(route="ENVIRONMENT", reason=str(exc)))
         evaluator = evaluation.preflight(cfg.get("policy", {}), cases, path.parent, routing=routing,
                                          single=not args.plan)
         if evaluator:
@@ -1611,7 +1660,12 @@ def main():
         if cfg.get("_planning", {}).get("issues"):
             print(json.dumps(planning.blocker(cfg, cfg["_planning"]), ensure_ascii=False, indent=2))
             return 2
-        result = dict(status="READY", cases=len(cases), pinnedFiles=len(pinned), route=cfg["_route"], hooks=sorted(cfg["plugins"]))
+        try:
+            required = workflow.prepare(cfg, cases, path.parent)
+        except _RUN_ERRORS as exc:
+            print(json.dumps(dict(status="BLOCKED", route="ENVIRONMENT", reason=str(exc))))
+            return 2
+        result = dict(status="READY", requiredEvaluation=required, cases=len(cases), pinnedFiles=len(pinned), route=cfg["_route"], hooks=sorted(cfg["plugins"]))
         if "_planning" in cfg:
             result["planning"] = cfg["_planning"]
         checks = cfg["_preflight"]

@@ -802,7 +802,7 @@ def _pair(root, spec, pair, token, used, tracker=None, *, guidance=None, source_
     return results, builds, agreements
 
 
-def _series(root, plan, path, raw, token, used, tracker):
+def _series(root, plan, path, raw, token, used, tracker, samples=None):
     count = plan.get("targetSamples", 1)
     targets = stability.targets(raw, count)
     guidance = dom_knowledge.select(plan.get("planning", plan), path)
@@ -827,6 +827,10 @@ def _series(root, plan, path, raw, token, used, tracker):
                 used.update(claims)
         if first is None:
             first = builds, agreements
+        if samples is not None:
+            # Record only the verified prefix, before aggregation mutates the last goal report.
+            samples.setdefault(path["id"], []).append(dict(
+                checks={k: v["status"] for k, v in results.items()}, proof=gov.digest(results)))
         reports.append(acceptance_goals.collect(results))
         if any(r["status"] != "PASS" for r in results.values()):
             break
@@ -851,7 +855,7 @@ def blocked_route(error):
     return "TEST"
 
 
-def evaluate(root, plan, check, token, raw, used, tracker=None):
+def evaluate(root, plan, check, token, raw, used, tracker=None, *, samples=None):
     """Both the runner and the controller derive the same result from the raw files."""
     paths = {p["id"]: p for p in matching_paths(plan, check)}
     gov.require(set(raw) == paths.keys(), "missing or extraneous evidence paths")
@@ -863,7 +867,7 @@ def evaluate(root, plan, check, token, raw, used, tracker=None):
             report[pid] = dict(route="DATA", reason=str(exc))
             continue
         try:
-            results, builds, agreements = _series(root, plan, path, raw[pid], token, used, tracker)
+            results, builds, agreements = _series(root, plan, path, raw[pid], token, used, tracker, samples)
             route = None
             if any(r["status"] == "BLOCKED" for r in results.values()):
                 route = "REVIEW" if results.get("interactions", {}).get("status") == "BLOCKED" else "TEST"
@@ -895,13 +899,13 @@ def evaluate(root, plan, check, token, raw, used, tracker=None):
     return report
 
 
-def measure(root, plan, check, token, name, used, tracker=None):
+def measure(root, plan, check, token, name, used, tracker=None, *, samples=None):
     """Bind the exact probe output, including an absent or incomplete collection."""
     file = gov.local(root, name)
     ref = dict(path=name, sha256=gov.sha(file) if file.is_file() else None)
     try:
         gov.require(ref["sha256"], "probe produced no observations")
-        report = evaluate(root, plan, check, token, gov.read(file), used, tracker)
+        report = evaluate(root, plan, check, token, gov.read(file), used, tracker, samples=samples)
     except (ValueError, OSError) as exc:
         report = {p["id"]: dict(route="TEST", reason=str(exc)) for p in matching_paths(plan, check)}
     return ref, report
@@ -914,7 +918,7 @@ def exit_code(command_code, report):
     return 2 if routes - {"IMPLEMENTATION"} else 1
 
 
-def verify_paths(root, state, plan, document, aids, tracker=None, *, verified_builds=None, goal_reports=None):
+def verify_paths(root, state, plan, document, aids, tracker=None, *, verified_builds=None, goal_reports=None, samples=None):
     """Validate every frozen sample even when one command covers multiple paths."""
     rows = {r["acceptanceId"]: r for r in document["acceptanceResults"]}
     passing = {aid for aid in aids if rows[aid]["status"] == "PASS"}
@@ -937,7 +941,7 @@ def verify_paths(root, state, plan, document, aids, tracker=None, *, verified_bu
             continue
         receipt = gov.command_receipt(root, state, check)
         token = gov.text(receipt["verificationId"], "verificationId")
-        ref, report = measure(root, plan, check, token, check["logPath"] + ".observations.json", used, tracker)
+        ref, report = measure(root, plan, check, token, check["logPath"] + ".observations.json", used, tracker, samples=samples)
         gov.require(ref == receipt["observations"], "invalid raw evidence: " + ref["path"])
         gov.require(type(receipt["commandExitCode"]) is int and type(check["exitCode"]) is int
                     and check["exitCode"] == exit_code(receipt["commandExitCode"], report)

@@ -2,7 +2,7 @@
 
 一套面向 AI 编程助手的跨技术栈迁移与评估工作流。以源端源码和真实运行行为为基准，在空项目或已有工程中实现相同功能，再用同一组输入和操作验证还原效果。
 
-可以只做迁移、只比较两个已有实现，也可以让评估结果驱动目标端修复。仓库提供 **2 个 npm 包、15 个技能入口**，以及可离线运行的示例和测试。真实工程的构建、设备和采集能力由项目提供。
+正式迁移依赖 x2x-eval，每轮评估结果直接决定修复或复验。也可以独立评估两个已有实现。仓库提供 **2 个 npm 包、15 个技能入口**，以及可离线运行的示例和测试。真实工程的构建、设备和采集能力由项目提供。
 
 [安装](#安装) · [离线试跑](#离线试跑) · [迁移手册](skills-x2x-migration/GUIDANCE.md) · [评估手册](skills-x2x-eval/GUIDANCE.md) · [Agent 全局规范](AGENTS.md)
 
@@ -43,57 +43,25 @@ npm install "$REPO/skills-x2x-migration" "$REPO/skills-x2x-eval"
 两个包使用 `@winson_ai` 作用域。**公共包发布后**，在使用方项目内任选以下一条命令。若 npm 返回 404，请先确认包已发布，或使用上面的本地安装方式。
 
 ```bash
-# 迁移与评估联动
-npm install @winson_ai/x2x-migration @winson_ai/x2x-eval
-
-# 也可以只选一个
+# 迁移会自动安装兼容的评估与采集包
 npm install @winson_ai/x2x-migration
+
+# 只做独立评估
 npm install @winson_ai/x2x-eval
 ```
 
 ### 让 Agent 发现技能
 
-如果宿主支持配置技能搜索路径，可以直接指向下表中的目录。每个技能的入口是其目录内的 `SKILL.md`。
-
-| npm 包 | 需要注册的目录 |
-|---|---|
-| `@winson_ai/x2x-migration` | `node_modules/@winson_ai/x2x-migration/x2x-migration/` 下的 13 个角色子目录 |
-| `@winson_ai/x2x-eval` | `node_modules/@winson_ai/x2x-eval/` 下并列的 `x2x-eval/` 和 `x2x-capture/` |
-
-也可以将技能复制到宿主扫描的目录。下面以项目级 `.agents/skills` 为例，在执行过上述任一安装方式的目录运行。脚本会跳过未安装的包和已有同名目录。升级时请核对已有副本，避免宿主加载多个同名技能。
+安装迁移包后，在项目根目录执行以下命令。安装器默认写入当前项目的 `.agents/skills`，也可为两条命令都追加 `--dest DIR`。npm 安装本身不会写入宿主技能目录。
 
 ```bash
-(
-  set -eu
-  root="$(npm root)/@winson_ai"
-  dest="${SKILLS_DIR:-$PWD/.agents/skills}"
-  migration="$root/x2x-migration/x2x-migration"
-  evaluation="$root/x2x-eval"
-  set -- "$evaluation/x2x-eval" "$evaluation/x2x-capture"
-  if [ -d "$migration" ]; then
-    set -- "$@" "$migration"/x2x-*
-  fi
-  found=0
-  for src in "$@"; do
-    [ -f "$src/SKILL.md" ] || continue
-    found=1
-    name="$(basename "$src")"
-    if [ -e "$dest/$name" ] || [ -L "$dest/$name" ]; then
-      echo "已存在，跳过 $name"
-      continue
-    fi
-    mkdir -p "$dest"
-    cp -R "$src" "$dest/$name"
-    echo "已安装 $name"
-  done
-  if [ "$found" -eq 0 ]; then
-    echo "未找到 X2X 技能包，请在安装项目的根目录运行。" >&2
-    exit 1
-  fi
-)
+npx --no-install x2x-skills install
+npx --no-install x2x-skills doctor
 ```
 
-如需指定位置，在运行复制命令前将 `SKILLS_DIR` 设为宿主实际扫描的目录。复制后按宿主要求重新加载技能。在其他工程使用时，本仓库的 [AGENTS.md](AGENTS.md) 不会随 npm 安装自动生效。需要沿用这些规范时，将适用条目合入使用方已有的项目规则。
+检查输出中有 15 个入口且 `missing` 为空。安装会跳过相同副本，发现同名内容冲突时中止，请先核对本地改动。检查命令只读，核对包、技能身份、契约和基础入口。项目所需的工具和采集通道另用 `preflight` 核验。
+
+仅安装评估包时，可将 `node_modules/@winson_ai/x2x-eval/` 下的 `x2x-eval` 与 `x2x-capture` 注册到宿主。重新加载技能后使用。仓库的 [AGENTS.md](AGENTS.md) 不随 npm 安装自动生效。
 
 ## 离线试跑
 
@@ -140,9 +108,11 @@ python3 -B "$EVAL/scripts/evaluation_adapter.py" --describe
 
 > 使用 x2x-eval，基于 /work/review/eval-config.json 中的双端证据做综合评估。分别报告 UI、功能、代码质量与性能，标出不可比的状态和复验建议。不要修改应用代码。
 
-### 可选评估与报告
+### 迁移必需评估与独立报告
 
-迁移配置的 `policy.evaluation.mode` 默认为 `disabled`。`advisory` 仅补充诊断。`optimize` 按显式目标追加约束，缺少必需能力时阻断。下例是需要合入完整迁移配置的片段，路径应指向含 `SKILL.md` 的评估目录。
+单次、分片及最终验收都要求 x2x-eval。源端路径、输入、可观测通道与阈值确定必评范围。纯业务逻辑核对同一输入的实际输出，命令型路径核对绑定的断言与执行结果。界面路径按已有约束核对 App Content、DOM、交互与时序。未测项不计通过。
+
+`policy.evaluation.mode` 仅控制附加测量，省略或 `disabled` 仍执行必评。`advisory` 仅补充诊断。`optimize` 按显式目标追加约束，缺少必需能力时阻断。下例是需要合入完整迁移配置的片段，路径应指向含 `SKILL.md` 的评估目录。
 
 ```json
 {
@@ -158,7 +128,7 @@ python3 -B "$EVAL/scripts/evaluation_adapter.py" --describe
 独立评估的 `run.evaluationScope` 支持 `ui`、`functional`、`code-quality` 和 `full`，分别输出 `report-ui.html`、`report-functional.html`、`report-code-quality.html` 以及综合入口 `report.html`。报告生成成功与工程通过验收是两个结论。
 
 - [双端规划](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/planning.md) · [适配器与知识库路由](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/skill-routing.md)
-- [可选评估与复验](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md) · [跨技能证据交付](skills-x2x-eval/x2x-eval/references/cross-skill-handoff.md) · [三维指标契约](skills-x2x-eval/x2x-eval/references/metric-plan.md)
+- [必需评估与复验](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md) · [跨技能证据交付](skills-x2x-eval/x2x-eval/references/cross-skill-handoff.md) · [三维指标契约](skills-x2x-eval/x2x-eval/references/metric-plan.md)
 
 ## 测试与发布
 
@@ -170,6 +140,6 @@ python3 -B -m unittest discover -s skills-x2x-eval/x2x-eval/tests
 npm pack --workspaces --dry-run
 ```
 
-根工作区标记为 `private`，两个子包独立发布。维护者可运行 `npm whoami` 确认当前身份为 `winson_ai`，分别检查两个包的打包清单、版本和发布权限。只有获得发布授权后才执行 `npm publish --workspace @winson_ai/x2x-migration --access public` 或 `npm publish --workspace @winson_ai/x2x-eval --access public`。不要把令牌写入仓库。
+根工作区标记为 `private`，两个子包独立发布。先确保依赖的评估包已经可用，再发布迁移包。维护者可运行 `npm whoami` 确认当前身份为 `winson_ai`，分别检查两个包的打包清单、版本和发布权限。只有获得发布授权后才执行 `npm publish --workspace @winson_ai/x2x-migration --access public` 或 `npm publish --workspace @winson_ai/x2x-eval --access public`。不要把令牌写入仓库。
 
 两个技能包的许可声明均为 MIT。

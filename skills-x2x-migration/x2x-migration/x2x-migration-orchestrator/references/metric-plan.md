@@ -62,6 +62,6 @@ python3 "$M/metric_review.py" --handoff "$OUT/handoff.json" --base-dir "$WORK" -
 
 `coverage` 按 UI、DOM、Path 分别统计计划数、源端有效数、双端可比数、通过、失败、告警、纯测量和缺失数。FAIL 指向修复，N/A 指向补证，WARN 指向复核。证据不足不能以零分、满分或缩减分母处理。测量口径变化时保留旧证据并重新测量，避免把规则变化记为迁移收益。
 
-自动交付时由[可选评估策略](optional-evaluation.md)把 caseId 映射为冻结状态。交付身份和双端原生执行身份分别核验。
+自动交付时由[附加测量策略](optional-evaluation.md)把 caseId 映射为冻结状态。交付身份和双端原生执行身份分别核验。
 
 组件像素边界逐轴还原。只有整数像素除以原视口尺寸后能精确复现原比例时才按该整数计算。保留真实亚像素差异，严格小于和小于等于分别判定。

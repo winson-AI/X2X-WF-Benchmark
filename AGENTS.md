@@ -41,11 +41,11 @@
 
 **EVAL-04　保持测量口径。** 交换矩形使用 XYWH，声明坐标空间、单位和视口。原生 LTRB 在适配边界显式转换。状态栏按端实测，截图、DOM、动作和视频同步映射到 App Content，保留原屏文件。动作前、动作后和步骤组件分开核验。录屏使用真实时间戳与显示帧区间，不借计划延迟伪造观测时间，不把完整检查点耗时当作应用响应时延。
 
-**EVAL-05　只按声明的契约联动。** `disabled` 保持迁移独立运行，`advisory` 只提供诊断，`optimize` 仅按显式目标追加约束。外部评估不能替代原生验收。检查所需指标、通道、选择器、依赖和身份绑定。禁止因工具缺失、采集失败或目标未达标而自动放宽门槛。
+**EVAL-05　只按声明的契约联动。** 正式迁移必须由 x2x-eval 评估每轮有效观测，按差异进入修复与复验。以下模式仅控制附加测量。`disabled` 关闭附加项，`advisory` 只提供诊断，`optimize` 仅按显式目标追加约束。外部评估不能替代原生验收。检查所需指标、通道、选择器、依赖和身份绑定。禁止因工具缺失、采集失败或目标未达标而自动放宽门槛。
 
 **EVAL-06　诚实报告。** 使用已有脚本和模板生成报告，分别列出计划数、实测数、通过、失败、缺证和排除依据。N/A 保留原因与原分母，不能补零、补满分或沿用旧分数。诊断与正式验收分列。报告生成成功、用例通过、证据有效和工程可交付分别说明。功能、性能、埋点或真实网络链路未验证时明确披露。
 
-参阅[诚实交付](skills-x2x-eval/x2x-eval/references/honest-delivery.md)、[测量契约](skills-x2x-eval/x2x-eval/references/measurement-contract.md)、[跨技能交付](skills-x2x-eval/x2x-eval/references/cross-skill-handoff.md)与[可选评估](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。
+参阅[诚实交付](skills-x2x-eval/x2x-eval/references/honest-delivery.md)、[测量契约](skills-x2x-eval/x2x-eval/references/measurement-contract.md)、[跨技能交付](skills-x2x-eval/x2x-eval/references/cross-skill-handoff.md)与[必需评估](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。
 
 ## 3. 通用规范
 
@@ -55,7 +55,7 @@
 
 **GEN-03　管理测试数据。** 真实数据、冻结回放、派生 mock 和合成场景分开标记。派生输入先在源端执行，再在目标端回放同一份输入。不得用旧截图、占位图或手工分数补缺。不得将令牌、签名密钥、个人账号数据、私有源码、设备快照及原始采集产物提交到仓库。
 
-**GEN-04　保持框架通用。** 语言、平台、框架、选择器、业务字段和设备配置通过项目适配器与知识路由注入。仅在示例和测试夹具中固化具体业务数据。保留技能独立安装能力，跨包通过公开协议交接。修改共用几何、计量、观测或回执规则时同步核对两个包和独立运行场景。
+**GEN-04　保持框架通用。** 语言、平台、框架、选择器、业务字段和设备配置通过项目适配器与知识路由注入。仅在示例和测试夹具中固化具体业务数据。保持评估可独立安装，迁移单向依赖评估，跨包通过公开协议交接。修改共用几何、计量、观测或回执规则时同步核对两个包和独立运行场景。
 
 **GEN-05　维护唯一来源。** 以 `skills-x2x-migration/` 和 `skills-x2x-eval/` 为维护入口。不要直接修改 `node_modules/`、宿主安装副本、临时工作区或解压包作为正式修复。避免同时加载多套同名技能。知识补充记录来源、适用范围、冲突及复核依据。
 

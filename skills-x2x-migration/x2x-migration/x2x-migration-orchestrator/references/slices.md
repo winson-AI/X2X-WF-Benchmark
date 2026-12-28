@@ -177,4 +177,4 @@ Use the generic schemas unless the project explicitly selects `sliceAdapter=mobi
 
 评估入口对交付副本工作。调用后控制器会重新核对目标代码及原始验证证据。即使建议模式下允许外评不可用，原生验收所依赖的文件也必须保持不变。
 
-启用[可选评估](optional-evaluation.md)后，工作包列出受影响路径和剩余差异。最终验证引入的新失败也需要按相同目标复测并重新终审。
+启用[附加测量](optional-evaluation.md)后，工作包列出受影响路径和剩余差异。最终验证引入的新失败也需要按相同目标复测并重新终审。

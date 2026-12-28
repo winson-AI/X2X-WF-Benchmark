@@ -87,6 +87,6 @@
 
 [指标对账](x2x-migration/x2x-migration-orchestrator/references/metric-plan.md)按源端冻结的状态和动作定位 UI、DOM、Path 的差异。像素一致率与误差指标分别按收益和误差方向判界，原生验证仍须逐项完成。
 
-## 可选评估
+## 必需评估
 
-支持单次与分片模式自动交付原生观测，按 UI、DOM、Path 定位差异，按初始、动作后和指定步骤对账。按目标和状态归并重复失败，跟踪源码调整、构建复采、补证、退化和最终复验。详见[可选评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。
+支持单次与分片模式自动交付原生观测，按 UI、DOM、Path 定位差异，按初始、动作后和指定步骤对账。按目标和状态归并重复失败，跟踪源码调整、构建复采、补证、退化和最终复验。详见[必需评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。

@@ -34,6 +34,8 @@ class Detached(unittest.TestCase):
         for skill in core.glob("*/SKILL.md"):
             shutil.copytree(skill.parent, self.skills / skill.parent.name,
                             ignore=shutil.ignore_patterns("__pycache__", ".DS_Store"))
+        from workflow_fixture import install_evaluator
+        install_evaluator(self.skills)
         self.scripts = self.skills / "x2x-migration-orchestrator/scripts"
         self.profile = self.home / "customer/project.json"
         self.source = self.profile.parent / "before"
@@ -103,6 +105,7 @@ class Detached(unittest.TestCase):
         self.assertEqual(route["artifactPair"]["directory"], self.root.name)
         self.init()
         packet = self.root / "work_packet.json"
+        self.assertTrue(get(packet)["requiredEvaluation"]["cases"])
         self.assertTrue(Path(get(packet)["knowledgeRefs"][0]["path"]).is_file())
         packet.unlink()
         self.assertEqual("RECOVERED", self.control("recover")["result"])

@@ -161,6 +161,6 @@ python3 -B "$ENTRY/scripts/x2x.py" assess --profile "$PROFILE" --out "$SLICE_REP
 
 检查 metric-feedback.json 时，先看 complete 与 regressions，再看 effective。单次改善不能替代同构建重复采样。候选耗尽后，按 recovery.json 的实际剩余次数安排复核。
 
-## 可选评估
+## 必需评估
 
-先运行 preflight 检查双端观测与评估能力，再选择 advisory 或 optimize。按源端范围核对每轮必测维度、未覆盖动作和缺证项。检查每个失败目标的源码映射、安装摘要和同一构建的最差样本。详见[可选评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。
+先运行 preflight 检查双端观测与评估能力，再按需为附加目标选择 advisory 或 optimize。按源端范围核对每轮必测维度、未覆盖动作和缺证项。检查每个失败目标的源码映射、安装摘要和同一构建的最差样本。详见[必需评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。

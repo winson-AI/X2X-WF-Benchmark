@@ -49,7 +49,7 @@ python3 scripts/preflight.py --config eval-config.json --inputs-only --stage off
 
 按照 [UI 评估流程](references/ui-evaluation.md) 执行。
 
-接收迁移控制器的冻结计划时，按[可选评估入口](references/metric-plan.md#可选评估入口)先运行 `scripts/evaluation_adapter.py --describe`，再独立复测。以源端定义状态、步骤和指标。分别核对初始、动作后和指定步骤，低色彩页面须复核双端可见证据。保留双端各自的运行身份及缺证项，将逐项诊断交回控制器安排补证或修复复验。
+正式迁移使用 [必需评估协议](references/cross-skill-handoff.md) 逐路径返回差异，不依赖迁移包运行。收到附加目标时，按[附加测量入口](references/metric-plan.md#附加测量入口)先运行 `scripts/evaluation_adapter.py --describe`，再独立复测。以源端定义状态、步骤和指标。分别核对初始、动作后和指定步骤，低色彩页面须复核双端可见证据。保留双端各自的运行身份及缺证项，将逐项诊断交回控制器安排补证或修复复验。
 
 新增取证时，先根据评估要求确定状态、操作、视口和证据通道，生成[采集请求](references/capture-hook.md)。用 `eval_driver.py --config eval-config.json --plan` 核对设备与操作，随后由同包的 `x2x-capture` 或已配置的自定义 Hook 负责环境准备和采集。仅在获授权的设备与应用副本上执行。既有证据复核跳过 Hook。采集成功后仍需核验绑定、渲染及可比性。
 

@@ -27,10 +27,11 @@ flowchart TD
     I --> K[按依赖实施，独立复验整片]
     J --> L[核验执行回执、应用画面、DOM 集合、路径状态与工程回归]
     K --> L
-    L --> EV{已配置独立评估且原生观测有效}
-    EV -->|是| EI[按冻结目标自动交付，逐样本核验三维结果]
-    EV -->|否| M{验证与独立审计}
-    EI -->|原生检查与显式补充目标| M
+    L --> EV{原生观测有效且 x2x-eval 已就绪}
+    EV -->|是| EI[x2x-eval 按冻结目标逐样本返回差异与路由]
+    EV -->|否| X
+    EI -->|评估通过| M{验证与独立审计}
+    EI -->|差异| N
     M -->|有差异或退回| N[按责任端、原因和预算分流]
     N -->|实测缺陷，包括提前失败| D1[逐状态关联源端原件和源码，核对修复任务覆盖]
     D1 -->|未映射| X
@@ -61,7 +62,7 @@ flowchart TD
 
 ## 执行模式
 
-按[可选评估与复验](references/optional-evaluation.md)配置独立评估。逐项核对源端动作、初始和后置状态、同构建多次采样及修复后的退化。仅在项目明确指定优化目标时追加修复与复验任务，保留原生验收和独立审计。
+每轮按[必需评估与复验](references/optional-evaluation.md)调用 x2x-eval。逻辑路径核对源端实测值或已绑定的执行断言。逐项核对源端动作、初始和后置状态、同构建多次采样及修复后的退化。按评估差异修复与复验，保留原生验收和独立审计。
 
 迁移范围内以源端为准。已确认对应的目标能力与源端不一致时按源端更新，单独保护目标端独有能力。首轮使用[双端规划](references/planning.md)核对空工程、骨架或增量迁移约束。对账双端未选文件、排除依据和依赖顺序。核实未解析控制流、业务输入分类和风险样本，先在源端实测，再补入正式用例。优先采用已确认的资料，实测冲突交给决策角色。将补充后的需求和用例带入正式流程。核对入口清单、组合条件的实际分支、双端调用参数与结果、跨事实数据依赖、目标独立能力和每步采集计划。单步界面操作也要验证接收者、状态变化和布局。跨轮次先比较源端画面、结构和动作状态，排查环境漂移。原样本补强后重新实测，保留已有断言和独立回归。复测未消除原问题时先诊断，按[联合评估](references/assessment.md)处理。
 
@@ -102,4 +103,4 @@ flowchart TD
 9. Use [source exploration](references/planning.md) for missing business expectations. Verify the draft against an independent source replay. Cover source conditions and require production call evidence for traced behavior. Preserve the source outcome when existing implementations disagree.
 10. Review scope changes against the last assessment before starting a fresh plan. Retain previous obligations and rerun verification and audit.
 11. Track [audit findings](references/audit-findings.md) through retest and independent review. Run [assess](references/assessment.md) to present scope, path outcomes, evidence and next actions. Review project readiness separately, including unmapped runtime controls, existing target consumers and unresolved external prerequisites. Use a fresh assessment to reopen affected work or start a separate replay. Route experience through human review before reuse.
-12. For [optional evaluation](references/optional-evaluation.md), freeze source goals, verify each native observation before handoff and reconcile all samples. Only explicit optimization goals may add work. Retain native checks, budgets and independent audit.
+12. Require x2x-eval for [every migration attempt](references/optional-evaluation.md), freeze source goals, verify each native observation before handoff and reconcile all samples. Route failed measurements to repair or recollection. Extra goals may only strengthen acceptance. Retain native checks, budgets and independent audit.

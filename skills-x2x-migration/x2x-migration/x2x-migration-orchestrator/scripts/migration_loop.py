@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import audit_findings
 import slice_evaluation
+import workflow_slices
 import build_groups
 import case_quality
 import evidence
@@ -573,6 +574,9 @@ def _load_context(args) -> tuple[
     _validate_state(state, contract_path, contract, model)
     gov.require(state["shards"] == gov.shard_hashes(paths["migrationDir"], contract), "contract shard changed")
     model["plan"] = _current_plan(paths["migrationDir"], state)
+    import workflow_evaluation
+    gov.require("workflowPlan" in state, "missing required x2x-eval plan, replan the migration")
+    workflow_evaluation.check(state["workflowPlan"])
     replay.ensure_retained(state, model["plan"], paths["migrationDir"])
     audit_findings.retain(state, model["plan"], paths["migrationDir"])
     return paths, state, contract_path, contract, model
@@ -744,6 +748,7 @@ def _build_work_packet(
         ],
         "generatedAt": _utc_now(),
     }
+    packet["requiredEvaluation"] = workflow_slices.work(state, model["plan"])
     if planning:
         packet["planning"] = planning
     if issues := audit_findings.work(state):
@@ -782,6 +787,9 @@ def _validate_work_packet(
     if evaluation := slice_evaluation.work(state, model["plan"]):
         required.add("evaluation")
         gov.require(gov.same(evaluation, document.get("evaluation")), "work packet evaluation mismatch")
+    required.add("requiredEvaluation")
+    gov.require(gov.same(workflow_slices.work(state, model["plan"]), document.get("requiredEvaluation")),
+                "work packet required evaluation mismatch")
     if required != document.keys():
         raise LoopError("work packet keys do not match schema")
     if document.get("artifactKind") != "work_packet":
@@ -968,6 +976,10 @@ def _result_payload(
                                      if s["externalBlockers"]}
     if "auditFindings" in state:
         payload["auditFindings"] = state["auditFindings"]
+    if "workflowPlan" in state:
+        payload["requiredEvaluation"] = dict(skill="x2x-eval", plan=gov.digest(state["workflowPlan"]),
+            paths={key: {k: v for k, v in item.items() if k != "receipts"}
+                   for key, item in state.get("workflowFeedback", {}).items()})
     if "evaluation" in state:
         payload["evaluation"] = slice_evaluation.report(state)
     if result in {"WORK_READY", "SLICE_VALIDATION_REQUIRED"}:
@@ -2141,7 +2153,8 @@ def command_verify_current(args: argparse.Namespace) -> None:
     tracker = Coverage.for_slice(paths["migrationDir"], state, model["plan"], state["activeAcceptanceIds"])
     findings = evidence.verify_paths(paths["migrationDir"], state, model["plan"],
                                      result_document, state["activeAcceptanceIds"], tracker,
-                                     goal_reports=model.setdefault("goalReports", {}))
+                                     goal_reports=model.setdefault("goalReports", {}),
+                                     samples=model.setdefault("verifiedSamples", {}))
     _record_replay(paths["migrationDir"], state, model, result_document, findings, verdict == "APPROVE")
     state["records"].append(gov.snapshot(paths["migrationDir"], result_path))
     affected = slice_evaluation.assess(paths["migrationDir"], state, model, result_document,
@@ -2570,7 +2583,8 @@ def command_apply_final(args: argparse.Namespace) -> None:
     verified_builds = {}
     findings = evidence.verify_paths(paths["migrationDir"], state, model["plan"],
                                      document, model["ownerByAcceptance"], tracker,
-                                     verified_builds=verified_builds, goal_reports=model.setdefault("goalReports", {}))
+                                     verified_builds=verified_builds, goal_reports=model.setdefault("goalReports", {}),
+                                     samples=model.setdefault("verifiedSamples", {}))
     _record_replay(paths["migrationDir"], state, model, document, findings, final_status == "PASS")
     if final_status == "PASS":
         missing = metric_closure.incomplete(model["plan"]["paths"], model["scenarioRound"])

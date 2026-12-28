@@ -279,7 +279,7 @@ preview.metricHistory 中的 states 分别保留每个状态的初测、最近�
 
 采样中断时，同时核对恢复清单的 `pending` 与本轮评估摘要。已测失败、缺证和独立审计意见可以同时存在。按源端基准确认待补证范围，再用当前构建完整复验。
 
-使用[可选评估](optional-evaluation.md)时，单独检查 engineering.evaluation 中的模式、样本、失败选择器和退化趋势。仅显式优化目标追加约束，建议模式不触发修复。
+使用[附加测量](optional-evaluation.md)时，单独检查 engineering.evaluation 中的模式、样本、失败选择器和退化趋势。仅显式优化目标追加约束，建议模式不触发修复。
 
 ### 核对每条测量记录
 

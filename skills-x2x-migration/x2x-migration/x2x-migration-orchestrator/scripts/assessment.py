@@ -477,7 +477,7 @@ def run(root):
         series = declared("baseline/source-samples.json").get("samples")
         if isinstance(series, list):
             report["engineering"]["sourceSampleCounts"] = {s["id"]: len(series) for s in specs}
-    for field in ("evaluation", "sourceDrift", "sourceDriftDetails", "captureWindow"):
+    for field in ("requiredEvaluation", "evaluation", "sourceDrift", "sourceDriftDetails", "captureWindow"):
         if field in result:
             report["engineering"][field] = result[field]
     report["engineering"]["buildRecords"] = sorted(name for name in files
@@ -601,6 +601,10 @@ def locked_slices(context):
     _behavior(report, project, specs, {pid: row.get("semantics", {}) for pid, row in receipts.items()})
     report["engineering"]["domBaselines"] = receipts
     report["engineering"]["domInventory"] = state.get("domInventory", {})
+    if state.get("workflowPlan"):
+        report["engineering"]["requiredEvaluation"] = dict(skill="x2x-eval", paths={
+            pid: {k: v for k, v in item.items() if k != "receipts"}
+            for pid, item in state.get("workflowFeedback", {}).items()})
     if state.get("evaluation"):
         import slice_evaluation
         report["engineering"]["evaluation"] = slice_evaluation.report(state)
@@ -640,6 +644,11 @@ def markdown(report):
             details = report["engineering"].get("sourceDriftDetails", {}).get(cid, {})
             lines.append(f"- {show(cid)} {show(reasons)} {show(details) if details else ''}")
         lines.append("")
+    if required := report["engineering"].get("requiredEvaluation"):
+        lines += ["## 必需评估", "", "x2x-eval 逐路径核验，交付结论另计。", ""]
+        for index, rows in enumerate(required.get("rows", [required.get("paths", {})]), 1):
+            for pid, row in rows.items():
+                lines.append(f"- {show(pid)} · {index} · {show(row['status'])} · {show(row['route'] or '通过')}")
     if extra := report["engineering"].get("evaluation"):
         lines += ["## 可选评估", "", f"模式 {show(extra['mode'])}。原生验收仍独立生效。", ""]
         for key in ("unavailable", "excluded", "error", "pending"):

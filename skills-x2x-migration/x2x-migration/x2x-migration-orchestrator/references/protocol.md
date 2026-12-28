@@ -164,4 +164,4 @@ preview.sampleLayer 使用计划目标采样次数作为当前层的键。切换
 
 在清单输入中声明 [metricPlan](metric-plan.md) 可按源端范围展开三维测量计划，绑定采集原件并离线回读独立评估结果。
 
-在配置中设置 [policy.evaluation](optional-evaluation.md) 可预检能力并自动交付每个样本。两个技能也可独立使用手工交付。
+在配置中设置 [policy.evaluation](optional-evaluation.md) 可预检能力并自动交付每个样本。可独立评估手工交付的证据。正式迁移仍需自动必评回执。

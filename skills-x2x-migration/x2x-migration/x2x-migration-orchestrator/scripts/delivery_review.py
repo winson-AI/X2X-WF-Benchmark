@@ -180,6 +180,12 @@ def slice_issues(root, context, state, plan, latest):
     # Per-path hashes identify a missing attachment. A failed check of the shared
     # report must not invalidate paths that never depended on that report.
     if state["workflowStatus"] == "complete":
+        import workflow_slices
+        try:
+            workflow_slices.verify(state, plan, stability.policy(context.cfg)["finalSamples"] if context else 1)
+        except _MISSING as exc:
+            for path in plan["paths"]:
+                issues.setdefault(path["id"], _problem("EVALUATION", exc, "workflowFeedback"))
         facets = {p["id"] for p in plan["paths"] if p["facets"]}
         if facets and facets.isdisjoint(issues):
             try:
@@ -426,7 +432,31 @@ def run_report(root):
                     and record["inputs"] and required <= record["files"].keys(), "incomplete delivery")
         issues = _run_issues(root, record)
         if not issues:
-            specs = gov.read(gov.local(root, "test-design.json"))["cases"]
+            design = gov.read(gov.local(root, "test-design.json"))
+            specs = design["cases"]
+            import workflow_evaluation
+            try:
+                summary = result["requiredEvaluation"]
+                plan = gov.read(gov.local(root, "workflow-plan.json"))
+                count = stability.policy(gov.read(gov.local(root, "acceptance-policy.json")))["finalSamples"]
+                scope = [workflow_evaluation.descriptor(s, True, plan["comparator"]) for s in specs]
+                gov.require("acceptance-policy.json" in record["files"] and summary["skill"] == "x2x-eval"
+                            and gov.same(summary["samples"], count) and summary["attempt"] == result["attempts"]
+                            and gov.same(plan["planning"]["request"]["cases"], scope)
+                            and {s["id"] for s in specs} == ids, "changed required evaluation scope")
+                names = [current + ("/sample-%02d" % i if i > 1 else "") + "/workflow-feedback.json"
+                         for i in range(1, summary["samples"] + 1)]
+                gov.require("workflow-plan.json" in record["files"] and set(names) <= record["files"].keys()
+                            and gov.digest(plan) == summary["plan"], "missing workflow evaluation")
+                receipts = [gov.read(gov.local(root, name)) for name in names]
+                gov.require([gov.digest(r) for r in receipts] == summary["receipts"], "changed workflow receipts")
+                gov.require(gov.same(summary["rows"], [r["reply"]["result"]["rows"] for r in receipts]),
+                            "inconsistent workflow summary")
+                candidate = {k[len("target/"):]: v for k, v in record["files"].items() if k.startswith("target/")}
+                workflow_evaluation.verify(plan, receipts, ids, result["attempts"], count,
+                                           candidate=candidate, baseline=design["source"])
+            except _MISSING as exc:
+                issues[""] = _problem("EVALUATION", exc, "workflow-plan.json")
             if result.get("evaluation", {}).get("mode") == "optimize":
                 import evaluation
                 try:
