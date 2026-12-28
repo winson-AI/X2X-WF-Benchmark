@@ -19,6 +19,7 @@ import runtime_session
 import case_quality
 import governance as gov
 import live_capture
+import timing_evidence
 import state_effects
 import execution_receipt
 import stability
@@ -63,6 +64,7 @@ def validate(spec, *, single=False):
     action_evidence.validate(spec)
     runtime_session.validate(spec)
     fidelity_checks.validate(spec)
+    gov.require("motionBindings" not in spec or "liveExecution" in spec, "motion bindings require live capture")
     execution_receipt.validate(spec)
     state_effects.validate(spec)
     if not single and "plannedCaseId" not in spec:
@@ -85,18 +87,18 @@ def validate(spec, *, single=False):
     if "viewport" in spec and ("visualChecks" in spec or "layoutChecks" in spec
                                or not single and "plannedCaseId" in spec):
         validate_viewport(spec, spec["viewport"])
-    if enhanced(spec):
+    if enhanced(spec) or spec.get("responseTiming"):
         gov.require("input" in spec, "evidence requires frozen input")
 
 
 def enhanced(spec):
-    return any(key in spec for key in ("interactionCoverage", "behaviorEvidence", "fieldChecks",
+    return any(key in spec for key in ("responseTiming", "interactionCoverage", "behaviorEvidence", "fieldChecks",
                                        "actionChecks", "observationSources", "plannedCaseId",
                                        "runtimeSession", "visualChecks", "layoutChecks"))
 
 
 def requires_build(spec, side):
-    return (any(k in spec for k in ("behaviorEvidence", "fieldChecks", "actionChecks",
+    return (any(k in spec for k in ("responseTiming", "behaviorEvidence", "fieldChecks", "actionChecks",
                                     "runtimeSession", "visualChecks", "layoutChecks"))
             or side in spec.get("buildGroups", {}) or side in spec.get("observationSources", {}))
 
@@ -196,6 +198,8 @@ def request(spec, side=None, *, snapshot_before=False):
     result = dict(caseId=spec["id"], inputSha256=gov.digest(spec["input"]),
                   tree="tree" in media_channels(spec), **behavior_evidence.request(rule))
     result.update(fidelity_checks.request(spec))
+    if "responseTiming" in spec:
+        result["timingMetrics"] = {k:v["metric"] for k,v in spec["responseTiming"].items()}
     if "executionChecks" in spec:
         if "liveExecution" in spec:
             result["liveExecution"] = live_capture.request(spec, side)
@@ -266,7 +270,7 @@ def bind_run(spec, row, used, *, inline=False):
             run = row["fieldContext"]["runId"]
         elif inline and "actionChecks" in spec:
             run = row["actionEvidence"]["runId"]
-        elif inline and any(k in spec for k in ("runtimeSession", "visualChecks", "layoutChecks")):
+        elif inline and any(k in spec for k in ("runtimeSession", "visualChecks", "layoutChecks", "responseTiming")):
             run = row["runId"]
         elif inline and "observationRefs" not in row:
             run = row["buildContext"]["runId"]
@@ -474,6 +478,7 @@ def prepare_observation(root, spec, side, row, used, *, folder=None, ctx=None, d
                 dispatches[spec["id"]] = step
             else:
                 gov.require(dispatches.get(spec["id"]) == step, "incomparable actions: business trigger step")
+    timing_evidence.verify(spec, side, row, ctx, run)
     execution_receipt.verify(folder if inline else root, spec, side, row, ctx, run, inline,
                              lambda path: claim_media(root, path, used))
     return row, ctx, run
@@ -841,7 +846,7 @@ def _series(root, plan, path, raw, token, used, tracker, samples=None):
             # Record only the verified prefix, before aggregation mutates the last goal report.
             samples.setdefault(path["id"], []).append(dict(
                 checks={k: v["status"] for k, v in results.items()}, proof=gov.digest(results)))
-        if path.get("localEffects") or path.get("dynamicContent"):
+        if state_effects.enabled(path):
             signals = {}
             for side, raw_row in pair.items():
                 try:

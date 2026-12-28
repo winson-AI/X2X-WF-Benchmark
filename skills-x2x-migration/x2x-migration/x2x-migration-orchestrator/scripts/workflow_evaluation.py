@@ -76,7 +76,7 @@ def descriptor(spec, single, comparator=False):
     state_effects.validate(spec)
     if any(r["kind"] == "node" for r in spec.get("localEffects", [])) and "dom" not in dimensions:
         dimensions.append("dom")
-    if spec.get("localEffects") and "path" not in dimensions:
+    if (spec.get("localEffects") or spec.get("responseTiming")) and "path" not in dimensions:
         dimensions.append("path")
     return dict(id=spec["id"], signals=state_effects.obligations(spec), goals=goals, source=gov.digest(spec), exact=exact, dimensions=dimensions,
                 basis="paired" if single or "input" in spec else "assertion")

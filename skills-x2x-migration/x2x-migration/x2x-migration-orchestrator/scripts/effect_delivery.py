@@ -2,6 +2,7 @@
 import governance as gov
 import observation_sources
 import state_effects
+import timing_evidence
 import workflow_contract as contract
 
 
@@ -17,6 +18,9 @@ def _project(root, files, prefix, spec, side, viewport):
     request = _read(root, files, base + "/request.json")
     row = _read(root, files, base + "/response.json")
     row, _ = observation_sources.resolve(folder, spec, side, row, request.get("evidenceContext"), inline=True)
+    if spec.get("responseTiming"):
+        timing_evidence.verify(spec, side, row, request["evidenceContext"], row.get("runId") or row.get("actionEvidence", {}).get("runId")
+                               or row.get("fieldContext", {}).get("runId") or row.get("behaviorEvidence", {}).get("runId"))
     return state_effects.project(spec, side, row, folder, inline=True, viewport=viewport)
 
 
@@ -52,7 +56,7 @@ def _history(root, files, seals, attempt, plan, cases, viewport):
 
 
 def verify_run(root, record, result, specs, receipts, policy):
-    selected = [s for s in specs if s.get("localEffects") or s.get("dynamicContent")]
+    selected = [s for s in specs if state_effects.enabled(s)]
     if not selected:
         return
     files = record["files"]
@@ -83,7 +87,7 @@ def verify_run(root, record, result, specs, receipts, policy):
 
 
 def verify_slice(root, state, spec, item, count, outcome):
-    if not spec.get("localEffects") and not spec.get("dynamicContent"):
+    if not state_effects.enabled(spec):
         return
     import evidence
     import replay
@@ -98,7 +102,11 @@ def verify_slice(root, state, spec, item, count, outcome):
     raw = gov.read(gov.artifact(root, proof["observations"]))[pid]
 
     def signals(side, row):
-        return state_effects.project(spec, side, evidence.resolve_sources(root, spec, side, row)[0], root)
+        resolved = evidence.resolve_sources(root, spec, side, row)[0]
+        if spec.get("responseTiming"):
+            ctx = evidence.context(spec, side, row["verificationId"], row["build"]["sha256"])
+            timing_evidence.verify(spec, side, resolved, ctx, resolved.get("runId") or resolved.get("behaviorEvidence", {}).get("runId"))
+        return state_effects.project(spec, side, resolved, root)
 
     source = signals("source", raw["source"])
     for receipt, target in zip(item["receipts"], stability.targets(raw, count)):
@@ -112,6 +120,6 @@ def verify_slice(root, state, spec, item, count, outcome):
                     and not report["stale"] and not report["regressed"]
                     and all(gov.same(current[k], report[k]) for k in (
                         "candidate", "build", "basis", "observedBasis", "decision", "failed", "complete",
-                        "observedSamples", "requiredSamples", "protected")), "inconsistent slice effect decision")
+                        "observedSamples", "requiredSamples", "protected", "timingWorst")), "inconsistent slice effect decision")
     else:
         gov.require(report is None, "no independent effect measurement")

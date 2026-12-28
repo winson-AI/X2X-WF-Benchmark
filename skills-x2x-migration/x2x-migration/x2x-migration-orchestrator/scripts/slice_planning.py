@@ -74,7 +74,7 @@ def _sample(base, source, root, project, probe, spec, used, pinned, prior=None, 
     claimed = set()
     measured = evidence.source_baseline(folder, spec, row, token, claimed, request=request,
                                         prior=prior[pid]["values"] if prior and pid in prior else None)
-    if spec.get("dynamicContent") or spec.get("localEffects"):
+    if state_effects.enabled(spec):
         resolved = evidence.resolve_sources(folder, spec, "source", row)[0]
         measured["signals"] = state_effects.semantic_reference(
             state_effects.project(spec, "source", resolved, folder))
@@ -285,7 +285,7 @@ def _path(case, project):
     # profile. Each path replays that exact input under its own verification ID.
     fields = {key: case[key] for key in (
         "actions", "input", "expected", "channels", "factRefs", "ui", "assertionBasis", "when", "stateId",
-        "buildGroups", "interactionCoverage", "runtimeSession", "executionChecks", "liveExecution", "dynamicContent", "localEffects", "visualChecks", "layoutChecks", "acceptanceGoals",
+        "buildGroups", "interactionCoverage", "runtimeSession", "executionChecks", "liveExecution", "motionBindings", "dynamicContent", "localEffects", "responseTiming", "visualChecks", "layoutChecks", "acceptanceGoals",
         "fieldChecks", "behaviorEvidence", "actionChecks", "observationSources", "observationAgreement",
         "facets") if key in case}
     fields["plannedCaseId"] = case["id"]

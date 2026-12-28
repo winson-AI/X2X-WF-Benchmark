@@ -100,12 +100,16 @@ def verify(state, plan, count):
 def work(state, plan):
     frozen = state["workflowPlan"]
     obligations = frozen["planning"]["reply"]["result"]
-    active = {p["id"] for p in plan["paths"] if p["acceptanceId"] in state["activeAcceptanceIds"]}
+    active = {p["id"]:p for p in plan["paths"] if p["acceptanceId"] in state["activeAcceptanceIds"]}
     pending = {}
     for pid, entry in state.get("workflowFeedback", {}).items():
         if pid in active and entry["route"]:
             pending[pid] = dict(route=entry["route"], samples=[
                 item["reply"]["result"]["rows"][pid] for item in entry.get("receipts", [])])
+            pending[pid]["scope"] = dict(
+                anchor=active[pid].get("anchor"),
+                targets=state.get("productionBindings", {}).get(
+                    active[pid]["acceptanceId"], {}).get("files", {}))
             if "effectDecision" in entry:
                 pending[pid].update(effectDecision=entry["effectDecision"], effectRepairs=entry["effectRepairs"])
     return dict(plan=gov.digest(frozen), cases={pid: obligations[pid] for pid in sorted(active)}, pending=pending)

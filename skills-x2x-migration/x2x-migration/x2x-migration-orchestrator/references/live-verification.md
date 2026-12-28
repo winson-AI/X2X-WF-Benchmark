@@ -125,3 +125,54 @@ bounds 为剔除状态栏后内容坐标的起点、宽度和高度，右下不�
 | MET | 仅当前局部效果和业务项满足要求，仍须核验原生通道、显式目标、工程回归和独立审计 |
 
 首样失败且末样成功时，effectRepairs 中的 observations 仍指向失败样本。重试、中断或补采不能清除失败候选。修改无关文件不能证明已映射代码改变。
+
+## 动态区域的源端归因
+
+采集窗口用尽后，控制器按源端每一帧的内容区坐标寻找唯一且最小的公开可见包围节点。只有所有帧中的节点、业务身份、角色和焦点一致，才列为 CANDIDATE。并列、缺失或跨帧变化保持 UNRESOLVED。候选只用于排查，不能修改基准、屏蔽像素或直接触发目标源码修复。
+
+可以通过用例 motionBindings 提供按源节点 ID 索引的知识。每项包含 kind 和 symbol，分别表示来源明确的行为假设和源码符号。由项目适配器结合框架知识生成，交由操作者核实。未注入时仅提示焦点动画、重复绘制或瞬态变化等候选。sourceAnchor 指向源端用例位置，空间重合本身不证明绘制原因。
+
+同一区域有多个同名且业务身份相同的可见对象，或变化区域与不可观察内容重叠时，不推断唯一归属。知识库绑定只作为声明的假设，不证明符号就是动态绘制的根因。
+
+需要更密集的原始节点时，在 source 窗口的每帧附加 motionEvidence 文件引用。JSON 原件必须带 caseId、side、verificationId、buildSha256、runId、imageSha256、treeAtMs、original 和 tree。original 是同帧宿主树的文件引用，tree 是规范化后的公开树。补充树必须完整覆盖整个窗口，不能将两种来源的帧拼在一起。补充树只参与诊断，无法替换原有就绪树。证据不一致时记录 UNVERIFIED。
+
+## 分开测量应用响应与采集开销
+
+既有 checkpointDeltaMs 继续按触发到检查点判定。motionDeltaMs 表示运动帧时长差。两者均不能代替业务响应读数。liveExecution 回执额外列出采集窗口 wall time、每帧采样间隔及截图和结构树观测的时间偏差。时差只用于诊断，不能从原检查点指标中直接扣除。
+
+需要独立的应用侧计时时，在用例中增加 responseTiming。每个动作步骤可选择一项硬约束，无动作检查点的业务调用使用 operation。
+
+```json
+{
+  "responseTiming": {
+    "operation": {"metric":"businessResponseMs","mode":"extra","limitMs":80}
+  }
+}
+```
+
+适配器根据 collection.timingMetrics 采集。响应的 timingEvidence 须回传完整 evidenceContext、runId、unit 为 ms、clock 为 monotonic 以及 steps。每步必须提交与动作回执相同的 triggerId，operation 用本次 runId。时间戳均为该端同一单调时钟上的非负整数毫秒。宿主负责时钟映射，不能映射时应阻断该项。
+
+| 读数 | 端内时间区间 | 用途 |
+|---|---|---|
+| businessResponseMs | receivedAt 到 businessCompletedAt | 业务完成 |
+| firstEffectMs | dispatchAt 到 firstEffectAt，同时提交 receivedAt | 首次可见效果 |
+| settleDurationMs | receivedAt 到 settledAt | 状态稳定 |
+| dispatchLatencyMs | dispatchAt 到 receivedAt | 分发诊断 |
+| captureCostMs | captureStartedAt 到 captureCompletedAt | 采集诊断 |
+| treeCollectionMs | treeStartedAt 到 treeCompletedAt | 树采集诊断 |
+
+先在端内计算时长。absolute 比较双端时长差的绝对值，extra 只约束目标端额外耗时，读数不超过 limitMs 才通过。后面三项不独立驱动源码调整。源端复采时只用业务读数检查一致性，原有执行身份、视频时钟、样本数、退化保护及审计继续生效。
+
+所有步骤必须与动作回执的顺序一致，不能串用触发标识或带入上一次操作的采集。采集允许与业务重叠，但不早于本次动作分发。无分发时间时，以接收时间为观测起点。captureComparison 单列目标减源端的窗口差和图树时差累计差，正负号都保留。没有业务完成探针时，businessMeasured 为 false。
+
+按步骤取完整序列的最差值。仍然超限且比历史有效最优值更差时转审，部分样本不能替换历史最优值。确有改善仍需核对源码及构建变化，原有检查点阈值和修复预算继续生效。
+
+## 由评估结果生成受控补丁
+
+单次运行在 repair-plan.json 中列出可定位的失败项、根因假设、源端与目标端锚点、证据和关联回放范围。分片工作包传递定位与生产文件范围，仍由对应实现者修改和独立验证。
+
+单次运行可以配置可信宿主的 plugins.propose 命令及 policy.proposalFiles 允许修改的相对路径清单。该方式与预置 metricRepairs 互斥。沿用 generate 做首次生成。下一轮向提案方提供独立 target 副本、findings、repairTasks 和 diagnosis。宿主根据证据及知识库提出修改，不能直接修改副本或真实工程。仅使用已审核的本地插件，文件范围校验不提供进程级沙箱。
+
+返回 ok 和 patch。每个补丁一次只改一处。finding 取自本轮 findings 的键。file 和 sha256 须与该任务允许的文件及当前摘要一致。before 为唯一匹配的源码原文，after 为替换文本，reason 解释修改依据。无法可靠定位时返回 ok 为 true 且不提交 patch，控制器停止并要求重新规划。
+
+控制器校验写入范围及候选身份，保留修改前快照，重新构建并完整回放。优先看 candidateReview 与评估记录。仅有检查点耗时差时先复核测量环境。引入新失败、选中问题未解决且无已确认改善、复用构建或验收中断时，恢复可核对的上一候选并标记 RESTORED_REPLAY_REQUIRED。恢复只证明文件内容一致，下一次正式验收仍须重新执行。未通过的候选不得交付。

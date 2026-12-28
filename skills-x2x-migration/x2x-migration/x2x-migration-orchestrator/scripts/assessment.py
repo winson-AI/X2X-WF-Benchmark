@@ -477,7 +477,7 @@ def run(root):
         series = declared("baseline/source-samples.json").get("samples")
         if isinstance(series, list):
             report["engineering"]["sourceSampleCounts"] = {s["id"]: len(series) for s in specs}
-    for field in ("effectDecisions", "requiredEvaluation", "evaluation", "sourceDrift", "sourceDriftDetails", "captureWindow"):
+    for field in ("candidateReview", "effectDecisions", "requiredEvaluation", "evaluation", "sourceDrift", "sourceDriftDetails", "captureWindow"):
         if field in result:
             report["engineering"][field] = result[field]
     report["engineering"]["buildRecords"] = sorted(name for name in files
@@ -610,6 +610,10 @@ def locked_slices(context):
         for pid, item in state.get("workflowFeedback", {}).items():
             paths[pid] = {k: v for k, v in item.items() if k != "receipts"}
             effects = [r["reply"]["result"]["rows"][pid].get("effects", {}) for r in item.get("receipts", [])]
+            timing = [{k: row[k] for k in ("timing", "captureTiming", "captureComparison") if k in row}
+                      for receipt in item.get("receipts", []) for row in [receipt["reply"]["result"]["rows"][pid]]]
+            if any(timing):
+                paths[pid]["timingSamples"] = timing
             if any(effects):
                 paths[pid]["effectSamples"] = effects
         report["engineering"]["requiredEvaluation"] = dict(skill="x2x-eval", paths=paths)
@@ -651,6 +655,12 @@ def markdown(report):
         for area in window.get("motionRegions", []):
             lines.append(f"- 内容区 XYWH {show(area['bounds'])} px，变化 {area['pixels']} 像素，"
                          f"单像素最多变化 {area['peakTransitions']} 次")
+            if area.get("attribution"):
+                lines.append("  - 源端归因候选 " + show(area["attribution"]))
+        if window.get("captureTiming"):
+            lines.append("- 采集窗口（毫秒） " + show(window["captureTiming"]))
+    if candidates := report["engineering"].get("candidateReview"):
+        lines += ["## 源码候选复核", "", show(candidates["events"]), ""]
     if drift := report["engineering"].get("sourceDrift"):
         lines += ["## 源端复采差异", ""]
         for cid, reasons in drift.items():
@@ -667,6 +677,13 @@ def markdown(report):
         for index, rows in enumerate(required.get("rows", [required.get("paths", {})]), 1):
             for pid, row in rows.items():
                 lines.append(f"- {show(pid)} · {index} · {show(row['status'])} · {show(row['route'] or '通过')}")
+                if trace := row.get("captureComparison"):
+                    lines.append(f"  - 目标减源端窗口差 {trace['windowDeltaMs']} ms，"
+                                 f"图树观测时差累计差 {trace['skewSumDeltaMs']} ms。"
+                                 + ("业务耗时单独核验。" if trace["businessMeasured"] else "业务响应耗时未独立测量。"))
+                for key in ("timing", "captureTiming", "timingSamples"):
+                    if row.get(key):
+                        lines.append(f"  - {key}（毫秒） {show(row[key])}")
                 samples = row.get("effectSamples", [row.get("effects", {})])
                 for number, checks in enumerate(samples, 1):
                     for name, effect in checks.items():

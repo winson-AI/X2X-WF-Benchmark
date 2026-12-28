@@ -427,7 +427,7 @@ def assignment(documents, case, stage, side=None):
 
 def for_hook(context, plan, role, case=None, *, cases=()):
     side, _, action = role.partition(".")
-    stage = {"analyze":"analysis", "generate":"generation", "diagnose":"diagnosis"}.get(
+    stage = {"analyze":"analysis", "generate":"generation", "propose":"generation", "diagnose":"diagnosis"}.get(
         action or role, "verification")
     if side in SIDES and action in ("build", "run"):
         adapters = {c["id"]: binding for c in cases if (binding := capability_plan.select(plan, c, side))}

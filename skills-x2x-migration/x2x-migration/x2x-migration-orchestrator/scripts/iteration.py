@@ -612,6 +612,10 @@ def bind_run(path, cfg, cases, base, out, *, approval=None, strategy=None):
     trusted = "recovery" in actual or report.get("evidenceStatus") == "CURRENT"
     effects = sorted(k for k in record["files"] if k.startswith("attempt-")
                      and k.count("/") == 1 and k.endswith("/effect-decisions.json"))
+    if trusted:
+        history = gov.read(gov.local(root, "result.json")).get("candidateReview")
+        if history:
+            link["candidateHistory"] = history["seen"]
     if trusted and effects:
         link["effectHistory"] = sealed(effects[-1])
     elif trusted and "iteration.json" in record["files"]:

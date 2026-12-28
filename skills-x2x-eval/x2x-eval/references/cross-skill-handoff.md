@@ -197,3 +197,11 @@ python3 scripts/handoff_contract.py \
 每个效果规则的 binding 绑定输入、操作、规则选择器及适用的区域和步骤。动态业务值在 facts 中按名称逐项匹配。声明媒体通道时，两端 media 都必须携带相应的原件摘要，精确通道还需与通道观测摘要一致。使用原生容差或语义比较时必须保留对应的核验结果。原件摘要不同不能单独证明视觉不等价。
 
 评估回执的 effects 按每个选择器列出动作步骤、预期变化、实测变化及最终状态。initial 和 outcome 区分初始值与操作结果不一致。unchanged 也是需要实测的约束。业务对象或字段的变化与视频 stepEffect 独立计量，不能把未测视频效果记为通过。每次提交都需要独立冻结请求，后续样本不可改写先前回执。
+
+## 响应时间与采集窗口
+
+signals.timing 冻结逐步 metric、mode 和 limitMs。两端各自提交同一次执行的整数毫秒事件。按端内单调时钟分别计算 businessResponseMs、firstEffectMs 或 settleDurationMs，再按 absolute 或 extra 计算双端差异。缺少指定事件或时间倒序时拒绝出具通过回执。响应中的 timing 同时保留方向性差值和阈值结果。采集和树读取耗时单列，不能抵消业务差异。
+
+captureTiming 用于说明每端实际采集窗口、帧间间隔和图树观测时差。它不是应用响应时间。未采集应用侧事件时不提供业务性能结论。计时失败进入 timing:步骤名 通道，沿用源端基准、分片及多样本复验。
+
+同端不同步骤不得复用触发标识。采集与业务时间可重叠，不能早于本操作的分发时间。captureComparison 独立保留双端帧数、窗口差 windowDeltaMs、累计观测时差之差 skewSumDeltaMs 和业务测量标志 businessMeasured。前两项以毫秒表示目标减源端的差异，仅用于诊断，不替代业务响应指标或原有验收项。

@@ -10,6 +10,7 @@ import scope_audit
 import metric_closure
 import stability
 import effect_delivery
+import candidate_repair
 import repair_context
 
 
@@ -467,6 +468,7 @@ def run_report(root):
                 workflow_evaluation.verify(plan, receipts, ids, result["attempts"], count,
                                            candidate=candidate, baseline=design["source"])
                 effect_delivery.verify_run(root, record, result, specs, receipts, policy["policy"])
+                candidate_repair.verify_delivery(root, record, result, policy["policy"], candidate)
             except _MISSING as exc:
                 issues[""] = _problem("EVALUATION", exc, "workflow-plan.json")
             if result.get("evaluation", {}).get("mode") == "optimize":

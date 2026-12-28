@@ -163,6 +163,10 @@ python3 -B "$ENTRY/scripts/x2x.py" assess --profile "$PROFILE" --out "$SLICE_REP
 
 ## 必需评估
 
+优先确认源端节点归属和测量条件。用分项时间线区分业务退化和采集波动，按最差样本核对候选。交付前重放从首次修复到终态的补丁链。
+
+先区分源端动态内容、工具采集开销和业务响应。按冻结规则和实际观测定位差异。单次流程可通过受控提案插件动态生成补丁，修改后重新构建并复验。恢复旧候选仍须重新验收。
+
 先核对源端状态、数据和选择器，再确认各轮实际执行的样本数量。连续变化区域仅作为补采线索。分别报告动作是否执行、业务状态是否改变、视频能否测量。修复前核对失败样本及其候选源码，复验后按[交付证据复核](x2x-migration/x2x-migration-orchestrator/references/delivery-review.md)确认历史证据仍然可用。
 
 参阅[动态基准与局部效果](x2x-migration/x2x-migration-orchestrator/references/live-verification.md)，用 dynamicContent、liveExecution.conditions 和 localEffects 分别冻结数据来源、稳定采集条件及动作前后效果。

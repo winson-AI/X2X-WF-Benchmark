@@ -1,5 +1,7 @@
 """Bounded state polling shared by adapters and independent receipt verification."""
 import hashlib
+import motion_attribution
+import timing_evidence
 from copy import deepcopy
 
 from interaction_coverage import visible_nodes
@@ -12,6 +14,13 @@ import governance as gov
 
 
 def validate(spec):
+    rules = spec.get("motionBindings", {})
+    gov.require(isinstance(rules, dict), "invalid source motion bindings")
+    for key, info in rules.items():
+        gov.text(key, "motion node")
+        gov.require(isinstance(info, dict) and info.keys() == {"symbol","kind"}, "invalid motion hypothesis")
+        for value in info.values():
+            gov.text(value, "motion hypothesis")
     rule = spec["liveExecution"]
     limits = {"minFrames", "quietMs", "timeoutMs", "maxSkewMs", "maxFrames"}
     gov.require("executionChecks" in spec and isinstance(rule, dict)
@@ -251,4 +260,16 @@ def verify(root, spec, side, receipt, row, media, inline, claim):
                 "unsettled or mismatched final capture")
     if not ready:
         gov.require(window.total == r["maxFrames"], "incomplete live window before final capture")
-        raise Unsettled(side, window)
+        problem = Unsettled(side, window)
+        problem.details["captureTiming"] = timing_evidence.capture(samples, events[-2]["atMs"])
+        try:
+            if side == "source":
+                gov.require(len({"motionEvidence" in s for s in samples}) == 1, "mixed attribution sources")
+            views = ([motion_attribution.supplement(root, s, receipt, claim) for s in samples]
+                     if side == "source" else samples)
+            motion_attribution.diagnose(problem.details, spec, views, events[-2]["atMs"], viewport, space, side)
+        except (KeyError, ValueError, TypeError, OSError, AttributeError):
+            for area in problem.details.get("motionRegions", []):
+                area.pop("attribution", None)
+            problem.details["attributionStatus"] = "UNVERIFIED"
+        raise problem

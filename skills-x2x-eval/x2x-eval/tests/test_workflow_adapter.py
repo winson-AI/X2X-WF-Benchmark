@@ -138,3 +138,57 @@ class WorkflowAdapter(unittest.TestCase):
         row = self.execute(self.request)["rows"]["a"]
         self.assertEqual(row["effects"]["stay"]["phase"], "outcome")
         self.assertEqual(row["repairChannels"], ["local:stay"])
+
+    def test_timing_uses_local_clocks_and_separates_capture(self):
+        self.rule["signals"] = dict(timing=dict(operation=dict(metric="businessResponseMs", mode="extra", limitMs=20)))
+        def timing(origin, work, capture):
+            return dict(timing=dict(operation=dict(triggerId="u", receivedAt=origin,
+                        businessCompletedAt=origin+work, captureStartedAt=origin+10,
+                        captureCompletedAt=origin+10+capture)))
+        self.pair["signals"] = dict(source=timing(100,50,30), target=timing(3000,50,530))
+        result = self.execute(self.request)
+        self.assertTrue(result["accepted"])
+        self.assertEqual(result["rows"]["a"]["timing"]["operation"]["target"]["captureCostMs"],530)
+        self.pair["signals"]["target"] = timing(3000,350,30)
+        row = self.execute(self.request)["rows"]["a"]
+        self.assertEqual(row["timing"]["operation"]["value"],300)
+        self.assertEqual(row["repairChannels"], ["timing:operation"])
+        event=self.pair["signals"]["target"]["timing"]["operation"]
+        for key,value in [("businessCompletedAt",1),("receivedAt",True),("treeStartedAt",3)]:
+            backup=event.copy()
+            event[key]=value
+            self.execute(self.request,False)
+            event.clear()
+            event.update(backup)
+        del event["businessCompletedAt"]
+        self.execute(self.request,False)
+
+    def test_timing_does_not_allow_capture_as_business_gate(self):
+        self.rule["signals"] = dict(timing=dict(operation=dict(metric="captureCostMs", mode="absolute", limitMs=20)))
+        self.execute(self.request,False)
+
+    def test_foreign_capture_or_reused_trigger_is_not_comparable(self):
+        rule=dict(metric="businessResponseMs",mode="extra",limitMs=50)
+        self.rule["signals"] = dict(timing=dict(a=rule))
+        event=dict(triggerId="t",receivedAt=100,businessCompletedAt=120,captureStartedAt=1,captureCompletedAt=2)
+        self.pair["signals"] = {side:dict(timing={"a":event}) for side in ("source","target")}
+        self.execute(self.request,False)
+        event.update(captureStartedAt=120,captureCompletedAt=150)
+        self.assertTrue(self.execute(self.request)["accepted"])
+        self.rule["signals"]["timing"]["b"]=rule
+        for side in self.pair["signals"].values():
+            side["timing"]["b"]=event
+        self.execute(self.request,False)
+
+    def test_capture_diagnostic_cannot_supply_business_result(self):
+        self.rule["signals"]=dict(capture=dict(window="a"*64))
+        def trace(delta):
+            return dict(capture=dict(windowMs=20+delta,skewSumMs=delta,
+                                     frames=[dict(intervalBeforeMs=20,captureSkewMs=delta)]))
+        self.pair["signals"]=dict(source=trace(5),target=trace(505))
+        row=self.execute(self.request)["rows"]["a"]
+        self.assertEqual(row["captureComparison"]["skewSumDeltaMs"],500)
+        self.assertFalse(row["captureComparison"]["businessMeasured"])
+        self.assertNotIn("timing",row)
+        self.pair["signals"]["target"]["capture"]["windowMs"]=505
+        self.execute(self.request,False)

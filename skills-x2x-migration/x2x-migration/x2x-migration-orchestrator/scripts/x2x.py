@@ -24,6 +24,7 @@ import workflow_evaluation as workflow
 import evaluation_feedback
 import fidelity_checks
 import preview_control
+import candidate_repair
 import acceptance_goals
 import metric_policy
 import metric_coverage
@@ -225,12 +226,18 @@ def read_profile(config, *, exploring=False):
         cases = read_cases(cfg, base, pinned)
         cfg["_route"] = router.resolve(cfg, cases, base, pinned, strict=True)
         cfg["_coverage"] = evidence.source_report(cfg, base, cases, pinned)
-    known = {"source.analyze","target.analyze","generate","audit","compare","diagnose","browser.fallback"}
+    known = {"source.analyze","target.analyze","generate","audit","compare","diagnose","propose","browser.fallback"}
     known.update(f"{side}.{step}" for side in ("source","target")
                  for step in ("build","run","observe","prepare","session"))
     need(set(cfg["plugins"]) <= known, "unknown plugin role")
     stability.policy(cfg)
     policy = cfg.get("policy", {})
+    if "propose" in cfg["plugins"]:
+        allowed = policy.get("proposalFiles")
+        need(not policy.get("metricRepairs") and isinstance(allowed, list) and allowed
+             and all(isinstance(n, str) and Path(n).parts and not gov.is_control_path(n) and n
+                     and not Path(n).is_absolute() and ".." not in Path(n).parts for n in allowed)
+             and cfg["plugins"]["propose"] != cfg["plugins"].get("audit"), "invalid proposal scope or auditor")
     browser = policy.get("browserVerification", {})
     mode = browser.get("mode", "cli")
     need(mode in ("cli", "auto", "computer-use"), "unknown browser verification mode")
@@ -494,6 +501,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                    documents=[dict(it, path=str((base / it["path"]).resolve()))
                               for it in cfg["inputs"] + cfg.get("knowledge", [])])
     frozen, receipts = {}, {}
+    proposals = not exploring and "propose" in cfg["plugins"]
+    candidates = candidate_repair.Candidates(out / "target", cfg.get("_iteration", {}).get("candidateHistory", []))
     spec = None
     tracker = Coverage(cases, coverage)
     scenario_rounds, builds = [], {}
@@ -610,6 +619,14 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
         if workflow_samples and not effect_round and status == "BLOCKED" and len(workflow_samples) < repeats:
             record_effects()
         result = dict(status=status, **detail)
+        if proposals:
+            if candidates.pending:
+                try:
+                    candidates.restore()
+                except (OSError, ValueError) as exc:
+                    result.update(status="BLOCKED", route="REVIEW", reason=str(exc))
+                    status = "BLOCKED"
+            result["candidateReview"] = dict(events=candidates.events, seen=sorted(candidates.seen))
         if required:
             result["requiredEvaluation"] = dict(skill="x2x-eval", plan=gov.digest(required),
                                                 samples=len(workflow_samples), attempt=attempt,
@@ -687,7 +704,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                for a in cfg["plugins"][role]]
         folder.mkdir(parents=True, exist_ok=False)
         channel = args["side"] + ".observe" if role == "browser.fallback" else role
-        if role in ("generate", "audit", "diagnose"):
+        if role in ("generate", "audit", "diagnose", "propose"):
             if project:
                 args["planning"] = str(out / "planning.json")
             if "_iteration" in cfg:
@@ -791,7 +808,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             active_case = cid = c["id"]
             hidden = {"expected", "behaviorEvidence", "fieldChecks", "when", "inputBinding",
                       "actionChecks", "observationSources", "observationAgreement",
-                      "assertionBasis", "implementationTrace", "runtimeSession", "executionChecks", "liveExecution", "dynamicContent", "localEffects", "visualChecks", "layoutChecks", "acceptanceGoals"}
+                      "assertionBasis", "implementationTrace", "runtimeSession", "executionChecks", "liveExecution", "motionBindings", "dynamicContent", "localEffects", "responseTiming", "visualChecks", "layoutChecks", "acceptanceGoals"}
             test = {k:v for k,v in c.items() if k not in hidden}
             args = dict(case=test)
             if side == "source":
@@ -940,7 +957,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                     binding["runId"] = run_id
                 captures_by_case.setdefault(cid, {})[side] = (dict(response, snapshotBefore=snapshot_before),
                                                               dest, binding)
-            if c.get("dynamicContent") or c.get("localEffects"):
+            if state_effects.enabled(c):
                 try:
                     signals.setdefault(cid, {})[side] = state_effects.project(
                         c, side, response, dest, inline=True, viewport=viewport)
@@ -1132,11 +1149,14 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                      for r in recovery.get("pending", [])]
         failure_recovery.claim(link, out)
         used_rules = set()
+        options, prior_reports = {}, {}
         for next_attempt in range(1, recovery.get("remaining", cfg["maxAttempts"]) + 1):
             recollect = gaps and all(g["channel"] == "audit" and g["remediation"] == "COLLECT_TARGET"
                                       for g in gaps)
             edit = None
             feedback = None
+            if proposals and not recollect and next_attempt > 1 and not options:
+                return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps, reason="no scoped repair proposal")
             if not recollect and next_attempt > 1 and policy.get("metricRepairs"):
                 unchanged()
                 need(manifest(trees["target"]) == after, "changed repair inputs")
@@ -1153,6 +1173,24 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             published = None
             if recollect:
                 need(manifest(trees["target"]) == after, "target changed before recollection")
+            elif proposals and attempt > 1:
+                unchanged()
+                need(manifest(trees["target"]) == after, "changed repair inputs")
+                staging = folder / "proposal-input"
+                shutil.copytree(trees["target"], staging, symlinks=True)
+                need(manifest(staging) == after, "changed proposal copy")
+                reply = hook("propose", folder / "proposal", target=str(staging), attempt=attempt,
+                             findings=options, repairTasks=repair_tasks, diagnosis=diagnosis)
+                unchanged()
+                need(manifest(staging) == after, "provider must return a proposal without edits")
+                if not reply.get("patch"):
+                    return finish("NEEDS_REPLAN", attempts=attempt-1, gaps=gaps, reason="no verified repair proposal")
+                after = candidates.apply(folder, options, reply["patch"], after, gaps, prior_reports)
+                generation = attempt
+                save_evidence(folder / "generate/request.json", dict(role="generate", provider="proposal",
+                              attempt=attempt, proposal=reply["patch"], repairTasks=repair_tasks))
+                save_evidence(folder / "generate/response.json", dict(ok=True, mapping=mapping))
+                freeze_folder(folder / "prior-source")
             elif edit:
                 save_evidence(folder / "metric-edit.json", edit)
                 save_evidence(folder / "generate/request.json",
@@ -1417,6 +1455,13 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                 return finish("BLOCKED", attempts=attempt, route=evaluation_round["route"],
                               reason="required evaluation needs evidence or review",
                               issues=evaluation_round["issues"], gaps=gaps)
+            options = candidate_repair.plan(gaps, repair_tasks)
+            if proposals:
+                for item in options.values():
+                    item["files"] = {k:v for k,v in item["files"].items() if k in policy["proposalFiles"]}
+                options = {k:v for k,v in options.items() if v["files"]}
+            if gaps:
+                save_evidence(folder / "repair-plan.json", options)
             failed = {g["id"] for g in gaps}
             pending = {cid: dict(inputSha256=samples[cid], firstFailure=pending.get(cid, {}).get(
                 "firstFailure", attempt), attempts=pending.get(cid, {}).get("attempts", 0) + 1,
@@ -1435,6 +1480,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                                           repairTasks=repair_tasks))
                 # Diagnosis is advisory. Hand the next generator only controller-owned decisions.
                 diagnosis["requiredEvaluation"] = [r["reply"]["result"]["rows"] for r in workflow_samples]
+                diagnosis["repairPlan"] = options
                 if effect_round:
                     diagnosis["effectDecisions"] = effect_round
                 diagnosis["pendingReplays"] = pending
@@ -1449,6 +1495,10 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             if feedback and feedback["regressions"]:
                 scenario_rounds.append(comparison_round)
                 return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps, regressions=feedback["regressions"])
+            if proposals and gaps and not candidates.consider(gaps, evaluation_round, builds, goal_reports, effect_round):
+                scenario_rounds.append(comparison_round)
+                return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps, reason="proposal stalled or regressed")
+            prior_reports = goal_reports
             if not gaps:
                 if project:
                     scope_audit.verify(cfg, base, project)
@@ -1456,6 +1506,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                 need(not metric_closure.incomplete(cases, comparison_round), "incomplete final metric evidence")
             scenario_rounds.append(comparison_round)
             if not gaps:
+                if proposals and not candidates.consider(gaps, evaluation_round, builds, goal_reports, effect_round):
+                    return finish("NEEDS_REPLAN", attempts=attempt, reason="unverified candidate build")
                 return finish("PASS", attempts=attempt, caseCount=len(cases), changed=changed)
             interrupt = audit_findings.interrupt(gaps)
             if interrupt:
@@ -1464,7 +1516,9 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                    for row in comparison_round["outcomes"].values()):
                 return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps)
             signature = failure_recovery.signature(gaps)
-            if signature in prior:
+            improved_timing = all(g["channel"] in effect_round.get(g["id"], {}).get("timingImproved", ())
+                                  for g in gaps)
+            if signature in prior and not improved_timing:
                 return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps)
             prior.add(signature)
         return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps)

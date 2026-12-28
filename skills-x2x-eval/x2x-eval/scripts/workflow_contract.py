@@ -31,11 +31,78 @@ def _name(value):
     return isinstance(value, str) and bool(value.strip()) and value == value.strip()
 
 
+# Event intervals are local to one monotonic clock. Different ends may have unrelated epochs.
+INTERVALS = {
+    "businessResponseMs": ("receivedAt", "businessCompletedAt"),
+    "firstEffectMs": ("dispatchAt", "firstEffectAt"),
+    "settleDurationMs": ("receivedAt", "settledAt"),
+}
+DIAGNOSTICS = {
+    "dispatchLatencyMs": ("dispatchAt", "receivedAt"),
+    "captureCostMs": ("captureStartedAt", "captureCompletedAt"),
+    "treeCollectionMs": ("treeStartedAt", "treeCompletedAt"),
+}
+
+
+def validate_timing(rules):
+    require(isinstance(rules, dict))
+    for step, rule in rules.items():
+        require(_name(step) and isinstance(rule, dict) and rule.keys() == {"metric", "mode", "limitMs"}
+                and rule["metric"] in INTERVALS and rule["mode"] in ("absolute", "extra")
+                and type(rule["limitMs"]) is int and rule["limitMs"] >= 0)
+
+
+def durations(event, rule):
+    require(isinstance(event, dict) and _name(event["triggerId"]))
+    intervals = {**INTERVALS, **DIAGNOSTICS}
+    allowed = {field for fields in intervals.values() for field in fields}
+    require(event.keys() <= allowed | {"triggerId"} and "receivedAt" in event)
+    require(all(type(t) is int and t >= 0 for field,t in event.items() if field != "triggerId"))
+    result = {}
+    for metric, (start, end) in intervals.items():
+        if start in event and end in event:
+            result[metric] = event[end] - event[start]
+            require(result[metric] >= 0)
+        elif metric in ("captureCostMs", "treeCollectionMs"):
+            require(start not in event and end not in event)
+    require(rule["metric"] in result)
+    # A capture can overlap application work, but cannot be from a previous operation.
+    origin = event.get("dispatchAt", event["receivedAt"])
+    for key in ("captureStartedAt", "treeStartedAt"):
+        require(key not in event or event[key] >= origin)
+    if "firstEffectAt" in event:
+        require("dispatchAt" in event and event["firstEffectAt"] >= event["receivedAt"])
+    if "settledAt" in event:
+        require(event.get("firstEffectAt", 0) <= event["settledAt"])
+    return result
+
+
+def timing_rows(rules, source, target):
+    timings = rules.get("timing", {})
+    for side in (source, target):
+        require(side.get("timing", {}).keys() == timings.keys())
+    for side in (source, target):
+        ids = [event["triggerId"] for event in side.get("timing", {}).values()]
+        require(len(ids) == len(set(ids)))
+    result = {}
+    for name, rule in timings.items():
+        ends = [durations(side["timing"][name], rule) for side in (source, target)]
+        a,b = [v[rule["metric"]] for v in ends]
+        delta = abs(b-a) if rule["mode"] == "absolute" else max(0,b-a)
+        result[name] = dict(rule, source=ends[0], target=ends[1], signedDeltaMs=b-a, value=delta,
+                            status="PASS" if delta <= rule["limitMs"] else "FAIL")
+    return result
+
+
 def _validate_signals(case):
     signals = case.get("signals", {})
-    require(isinstance(signals, dict) and set(signals) <= {"effects", "facts", "content"})
+    require(isinstance(signals, dict) and set(signals) <= {"effects", "facts", "content", "timing", "capture"})
     require(all(isinstance(v, dict) for v in signals.values()))
     require(case["basis"] == "paired" or not any(signals.values()))
+    validate_timing(signals.get("timing", {}))
+    if signals.get("capture"):
+        require(set(signals["capture"]) == {"window"})
+        stamp(signals["capture"]["window"])
     facts = {}
     for name, item in signals.get("content", {}).items():
         require(_name(name) and isinstance(item, dict) and set(item) == {"kind", "binding", "channel"})
@@ -126,7 +193,18 @@ def effect_issues(rules, source, target):
     findings = {}
     media = {item["channel"] for item in rules.get("content", {}).values()} & MEDIA
     for side in (source, target):
-        require(isinstance(side, dict) and set(side) <= {"effects", "facts", "media"})
+        require(isinstance(side, dict) and set(side) <= {"effects", "facts", "media", "timing", "capture"})
+        require(("capture" in side) == bool(rules.get("capture")))
+        if "capture" in side:
+            capture = side["capture"]
+            require(set(capture) == {"frames", "windowMs", "skewSumMs"})
+            frames = capture["frames"]
+            require(isinstance(frames, list) and 1 <= len(frames) <= 128 and all(set(frame) == {"intervalBeforeMs","captureSkewMs"}
+                    and all(type(n) is int and n >= 0 for n in frame.values()) and frame["intervalBeforeMs"] > 0
+                    for frame in frames))
+            require(type(capture["windowMs"]) is int and type(capture["skewSumMs"]) is int
+                    and capture["windowMs"] == sum(sum(f.values()) for f in frames)
+                    and capture["skewSumMs"] == sum(f["captureSkewMs"] for f in frames))
         require(side.get("media", {}).keys() == media)
         for channel in media:
             stamp(side["media"][channel])
@@ -146,6 +224,9 @@ def effect_issues(rules, source, target):
     for name in rules.get("facts", {}):
         if stamp(source["facts"][name]) != stamp(target["facts"][name]):
             findings["dynamic:" + name] = "business"
+    for name, result in timing_rows(rules, source, target).items():
+        if result["status"] == "FAIL":
+            findings["timing:" + name] = "response"
     return findings
 
 
@@ -167,7 +248,7 @@ def evaluate(request):
         if rule["basis"] == "assertion":
             require(codes)
         else:
-            require(rule["exact"] or rule["goals"] or pair.get("verifiedChecks"))
+            require(rule["exact"] or rule["goals"] or rule["signals"].get("timing") or pair.get("verifiedChecks"))
         verified = pair.get("verifiedChecks", {})
         require(isinstance(verified, dict) and all(isinstance(k, str) and k and v in ("PASS", "FAIL")
                                                    for k, v in verified.items()))
@@ -221,6 +302,17 @@ def evaluate(request):
                 steps[name]["phase"] = local[key]
         rows[cid] = dict(local=local, repairChannels=repairs, goals=goals, differences=differences, route=route,
                          status="PASS" if not route else "FAIL" if route == "IMPLEMENTATION" else "BLOCKED")
+        if rule["signals"].get("capture"):
+            capture = rows[cid]["captureTiming"] = {s: signals[s]["capture"] for s in ("source","target")}
+            left, right = capture["source"], capture["target"]
+            rows[cid]["captureComparison"] = dict(
+                windowDeltaMs=right["windowMs"]-left["windowMs"],
+                skewSumDeltaMs=right["skewSumMs"]-left["skewSumMs"],
+                frameCounts=[len(left["frames"]), len(right["frames"])],
+                businessMeasured=any(t["metric"] == "businessResponseMs"
+                                     for t in rule["signals"].get("timing", {}).values()))
+        if rule["signals"].get("timing"):
+            rows[cid]["timing"] = timing_rows(rule["signals"], signals["source"], signals["target"])
         if steps:
             rows[cid]["effects"] = steps
     return dict(rows=rows, accepted=all(not row["route"] for row in rows.values()))

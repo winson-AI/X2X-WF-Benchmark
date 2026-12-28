@@ -1,6 +1,7 @@
 """Project verified business values, action checkpoints and local App Content into typed evidence."""
 import hashlib
 import app_content
+import timing_evidence
 import field_checks
 from observation_sources import MEDIA_FILES
 import governance as gov
@@ -32,7 +33,12 @@ def _keys(keys):
     return isinstance(keys, list) and all((isinstance(k, str) and k) or type(k) is int and k >= 0 for k in keys)
 
 
+def enabled(spec):
+    return bool(spec.get("liveExecution") or spec.get("dynamicContent") or spec.get("localEffects") or spec.get("responseTiming"))
+
+
 def validate(spec):
+    timing_evidence.validate(spec)
     channels = set(spec.get("channels", []))
     checks = {step["id"]: step for step in spec.get("actionChecks", [])}
     steps = set(checks)
@@ -177,6 +183,11 @@ def project(spec, side, row, root, *, inline=False, viewport=None):
             value = _channel(row, root, inline, key)
             facts[rule["id"]] = gov.digest(path(value, rule.get("path", [])))
     result = dict(effects=effects, facts=facts)
+    if spec.get("liveExecution"):
+        trace = gov.read(gov.artifact(root, row["executionReceipt"]))
+        result["capture"] = timing_evidence.capture(trace["window"], trace["events"][-2]["atMs"])
+    if spec.get("responseTiming"):
+        result["timing"] = row["timingEvidence"]["steps"]
     if media:
         result["media"] = media
     if side == "source":
@@ -186,7 +197,11 @@ def project(spec, side, row, root, *, inline=False, viewport=None):
 
 def semantic_reference(signals):
     # Media stability is checked independently on decoded App Content, never on file bytes.
-    return {key: signals.get(key, {}) for key in ("effects", "facts")}
+    ref = {key: signals.get(key, {}) for key in ("effects", "facts")}
+    if "timing" in signals:
+        ref["timing"] = {k:{metric: event[b]-event[a] for metric,(a,b) in contract.INTERVALS.items()
+                            if a in event and b in event} for k,event in signals["timing"].items()}
+    return ref
 
 
 def obligations(spec):
@@ -204,11 +219,14 @@ def obligations(spec):
             evidence["offsets"] = app_content.policy(spec)
         entry["binding"] = gov.digest(evidence)
         effects[rule["id"]] = entry
-    return dict(content=content, effects=effects,
+    capture = {"window": gov.digest(spec["liveExecution"])} if spec.get("liveExecution") else {}
+    return dict(content=content, effects=effects, capture=capture, timing=spec.get("responseTiming", {}),
                 facts={key: r["kind"] for key, r in content.items() if r["channel"] not in MEDIA_FILES})
 
 
 def detail(rules, key, phase):
+    if key.startswith("timing:"):
+        return dict(channel=key, category="PATH", step=key[7:], kind="response-latency", phase=phase)
     effect = rules["effects"].get(key[6:], {}) if key.startswith("local:") else {}
     category = {"region": "UI", "node": "DOM"}.get(effect.get("kind"), "PATH")
     return dict(channel=key, category=category, kind="effect-mismatch", phase=phase,
@@ -232,7 +250,7 @@ def decisions(receipts, history, files, builds):
         return {}
     first = receipts[0]["request"]
     context = first["context"]
-    failed = {}
+    failed, timings = {}, {}
     for index, item in enumerate(receipts, 1):
         request = item["request"]
         gov.require(gov.same(request["context"], dict(context, sample=index))
@@ -244,6 +262,11 @@ def decisions(receipts, history, files, builds):
             gov.require(gov.same(pair["signals"]["source"], first["pairs"][cid]["signals"]["source"]),
                         "changed source effect during sampling")
             row = item["reply"]["result"]["rows"][cid]
+            for step, reading in row.get("timing", {}).items():
+                key = "timing:" + step
+                current = timings.setdefault(cid, {})
+                if key not in current or reading["value"] > current[key]["value"]:
+                    current[key] = dict(reading, sample=index)
             for name, phase in row["local"].items():
                 entry = failed.setdefault(cid, {}).setdefault(name, dict(phase=phase, sample=index, samples=[]))
                 entry["samples"].append(dict(index=index, phase=phase, proof=item["reply"]["requestSha256"]))
@@ -254,7 +277,8 @@ def decisions(receipts, history, files, builds):
         if not signals or not any(semantic_reference(signals["source"]).values()):
             continue
         result[cid] = _decision(signals["source"], case["signals"], context, len(receipts),
-                                failed.get(cid, {}), history.get(cid), files.get(cid), builds.get(cid))
+                                failed.get(cid, {}), history.get(cid), files.get(cid), builds.get(cid),
+                                timings.get(cid, {}))
     return result
 
 
@@ -263,7 +287,7 @@ def decision(receipts, cid, previous=None, *, files=None, build=None):
     return decisions(receipts, {cid: previous}, {cid: files}, {cid: build}).get(cid)
 
 
-def _decision(source, rules, context, count, failed, previous, files, build):
+def _decision(source, rules, context, count, failed, previous, files, build, timings):
     """Incomplete runs can add a failure but cannot retire one or reset a trusted baseline."""
     basis = source_basis(rules, source)
     candidate = gov.digest(files) if files else context["candidate"]
@@ -278,12 +302,22 @@ def _decision(source, rules, context, count, failed, previous, files, build):
             outstanding.add(key)
             history[key] = dict(candidates={prior["candidate"]}, builds={prior["build"]} if prior.get("build") else set())
 
-    gains, losses = [], []
+    best = dict(prior.get("bestTiming", {}))
+    gains, losses, improvements = [], [], []
     stale = []
     if prior and basis != prior["basis"]:
         status = "RECHECK_SOURCE"
     else:
         losses = sorted(protected.intersection(failed))
+        for key, reading in timings.items():
+            if key in failed:
+                failed[key].update(measurement=reading, sample=reading["sample"])
+            if complete and key in best and key in failed:
+                if reading["value"] > best[key] and key not in losses:
+                    losses.append(key)
+                if reading["value"] < best[key] and prior.get("candidate") != candidate and (
+                        not prior.get("build") or build and prior["build"] != build):
+                    improvements.append(key)
         for key in failed:
             row = history.setdefault(key, dict(candidates=set(), builds=set()))
             row["candidates"].add(candidate)
@@ -303,13 +337,17 @@ def _decision(source, rules, context, count, failed, previous, files, build):
             status = "RECHECK_EXECUTION"
         else:
             gains = sorted(outstanding - failed.keys())
+            for key, reading in timings.items():
+                best[key] = min(reading["value"], best.get(key, reading["value"]))
+            protected.update("timing:" + k for k in source.get("timing", {}) if "timing:" + k not in failed)
             protected.update("local:" + k for k in source.get("effects", {}) if "local:" + k not in failed)
             protected.update("dynamic:" + k for k in source.get("facts", {}) if "dynamic:" + k not in failed)
-            status = ("MET" if not failed else "IMPROVED" if gains else
+            status = ("MET" if not failed else "IMPROVED" if gains or improvements else
                       "SWITCH_STRATEGY" if outstanding else "REPAIR")
             outstanding.clear()
         outstanding.update(failed)
-    return dict(decision=status, failed=failed, restored=gains, regressed=losses, complete=complete,
+    return dict(decision=status, failed=failed, restored=gains, regressed=sorted(losses), complete=complete,
+                timingWorst=timings, bestTiming=best, timingImproved=sorted(improvements) if status=="IMPROVED" else [],
                 basis=prior.get("basis", basis), observedBasis=basis, candidate=candidate, build=build,
                 requiredSamples=context["count"], observedSamples=count, stale=sorted(stale),
                 protected=sorted(protected), outstanding=sorted(outstanding),
@@ -320,13 +358,15 @@ def guidance(spec, report):
     """Route only frozen selectors; source and target file ownership stays with the controller."""
     definitions = {"local:" + item["id"]: item for item in spec.get("localEffects", [])}
     definitions.update({"dynamic:" + item["id"]: item for item in spec.get("dynamicContent", [])})
+    definitions.update({"timing:" + k: dict(v, kind="timing", step=k)
+                        for k,v in spec.get("responseTiming", {}).items()})
     result = []
     for name, failure in report["failed"].items():
         rule = definitions[name]
         focus = ("initial-state" if failure["phase"] == "initial" else
-                 {"region": "rendering", "node": "state-transition"}.get(rule["kind"], "business-effect"))
+                 {"region": "rendering", "node": "state-transition", "timing": "business-timing"}.get(rule["kind"], "business-effect"))
         selector = {k: rule[k] for k in ("step", "region", "channel", "attribute", "source", "target",
-                                          "before", "after", "path", "expect") if k in rule}
+                                          "before", "after", "path", "expect", "metric", "limitMs", "mode") if k in rule}
         if rule["kind"] == "region":
             region = next(r for r in spec["visualChecks"]["regions"] if r["id"] == rule["region"])
             x, y, right, bottom = app_content.pixel_bounds(region)
