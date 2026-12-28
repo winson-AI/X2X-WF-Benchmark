@@ -16,6 +16,8 @@ def _plan(root, entry):
 def freeze(context, state, plan, write):
     state["workflowPlan"] = workflow_evaluation.prepare(context.cfg, plan["paths"], context.base, single=False)
     state.pop("workflowFeedback", None)
+    if context.route.get("effectHistory"):
+        state.setdefault("effectHistory", context.route["effectHistory"])
     policy = context.cfg.get("policy", {})
     if "evaluation" not in policy:
         return

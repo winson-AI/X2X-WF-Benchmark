@@ -101,6 +101,11 @@ def request(spec, side):
         command = dict(action=action, receiver=guard.pop("receiver"))
         if "event" in step:
             guard["event"] = {k: v for k, v in step["event"].items() if k == "intervalMs"}
+        effects = [dict(selector=rule[side], attribute=rule["attribute"])
+                   for rule in spec.get("localEffects", [])
+                   if rule["kind"] == "node" and rule["step"] == step["id"]]
+        if effects:
+            guard["observeEffects"] = effects
         if "effectLinks" in step:
             guard["receiverAttributes"] = sorted({link[side] for link in step["effectLinks"]})
         result.append(dict(id=step["id"], command=command, **guard,
@@ -109,10 +114,21 @@ def request(spec, side):
     return deepcopy(result)
 
 
-def _receiver_support(step, action, side, caps):
+def _receiver_support(step, action, side, caps, effects=()):
     sel = step[side]
     ids = {sel["id"], *sel.get("required", []), *sel.get("forbidden", [])}
     attributes = set(caps.get("attributes", []))
+    for rule in effects:
+        if rule["kind"] != "node" or rule["step"] != step["id"]:
+            continue
+        selector = rule[side]
+        ids.add(selector["id"])
+        if "within" in selector:
+            ids.add(selector["within"])
+        if "itemKey" in selector:
+            yield "attributes", "itemKey" in attributes
+        if rule["attribute"] != "$exists":
+            yield "attributes", rule["attribute"] in attributes
     if "long-clickable" in attributes:
         attributes.add("longClickable")
     if "effectLinks" in step:
@@ -138,7 +154,7 @@ def preflight(specs, endpoints):
                                    if r["capability"] not in ("capabilities", "beforeTree"))
             for side in _SIDES:
                 caps = endpoints.get(side, {}).get("fieldCapabilities", {})
-                for family, supported in _receiver_support(step, action, side, caps):
+                for family, supported in _receiver_support(step, action, side, caps, spec.get("localEffects", [])):
                     reason = ("undeclared" if family not in caps else
                               "needs-observation" if supported else "unsupported")
                     bucket = "issues" if reason == "unsupported" else "pending"

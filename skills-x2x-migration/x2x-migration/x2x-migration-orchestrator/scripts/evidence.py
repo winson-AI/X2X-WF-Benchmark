@@ -19,6 +19,7 @@ import runtime_session
 import case_quality
 import governance as gov
 import live_capture
+import state_effects
 import execution_receipt
 import stability
 import metric_coverage
@@ -63,6 +64,15 @@ def validate(spec, *, single=False):
     runtime_session.validate(spec)
     fidelity_checks.validate(spec)
     execution_receipt.validate(spec)
+    state_effects.validate(spec)
+    if not single and "plannedCaseId" not in spec:
+        # Command assertions cannot carry an arbitrary unverified observations object.
+        actual = media_channels(spec)
+        gov.require(all(r["channel"] in actual and r["kind"] not in {"semantic-dynamic", "render-noise"}
+                        for r in spec.get("dynamicContent", []))
+                    and all(rule["kind"] == "node" or rule["kind"] == "region" and {"screenshot", "after"} <= actual
+                            for rule in spec.get("localEffects", [])),
+                    "business or media effects require a planned observation path")
     if not single and app_content.policy(spec):
         gov.require(validate_viewport(spec), "freeze app content viewport")
     observation_sources.validate(spec, single=single)
@@ -133,7 +143,7 @@ def preflight(specs, endpoints, root, pinned=None, *, single=False, source_only=
         gov.require(cid not in seen, "duplicate case or path ID")
         seen.add(cid)
         validate(spec, single=single)
-        if single:
+        if single or "plannedCaseId" in spec:
             source_sampling.require_replicas(spec, source_reference.sample_count(endpoints))
         if not source_only and stability.policy(endpoints)["finalSamples"] > 1:
             gov.require(requires_build(spec, "target"), "target sampling requires build-bound observations: " + cid)
@@ -831,6 +841,22 @@ def _series(root, plan, path, raw, token, used, tracker, samples=None):
             # Record only the verified prefix, before aggregation mutates the last goal report.
             samples.setdefault(path["id"], []).append(dict(
                 checks={k: v["status"] for k, v in results.items()}, proof=gov.digest(results)))
+        if path.get("localEffects") or path.get("dynamicContent"):
+            signals = {}
+            for side, raw_row in pair.items():
+                try:
+                    data = resolve_sources(root, path, side, raw_row)[0]
+                    signals[side] = state_effects.project(path, side, data, root)
+                except _OBSERVATION_ERRORS as exc:
+                    if side == "target":
+                        raise IncompleteCollection(side, exc, results, ["localEffects"]) from exc
+                    raise state_effects.Incomplete(side, path["id"], str(exc)) from exc
+            failures = state_effects.compare(path, signals)
+            if samples is not None:
+                samples[path["id"]][-1]["signals"] = signals
+            results["localEffects"] = dict(status="FAIL" if failures else "PASS",
+                                           issues=[state_effects.detail(state_effects.obligations(path), k, v)
+                                                   for k, v in failures.items()])
         reports.append(acceptance_goals.collect(results))
         if any(r["status"] != "PASS" for r in results.values()):
             break
@@ -844,7 +870,7 @@ def _series(root, plan, path, raw, token, used, tracker, samples=None):
 
 
 def blocked_route(error):
-    if isinstance(error, live_capture.Unsettled):
+    if isinstance(error, (live_capture.Unsettled, state_effects.Incomplete)):
         return "SOURCE" if error.side == "source" else "TEST"
     if isinstance(error, (observation_sources.Conflict, metric_coverage.CoverageGap)):
         return "REVIEW"
@@ -961,6 +987,9 @@ def verify_paths(root, state, plan, document, aids, tracker=None, *, verified_bu
                 gov.require(pid in baselines and baselines[pid]["observedSha256"]
                             == item["results"]["sourceChannels"]["observedSha256"],
                             "source observation changed since dispatch: " + pid)
+                if baselines[pid].get("signals") and samples is not None:
+                    gov.require(all(gov.same(state_effects.semantic_reference(s["signals"]["source"]), baselines[pid]["signals"])
+                                    for s in samples[pid]), "changed source effect: " + pid)
                 if baselines[pid].get("reference"):
                     folder = gov.local(root, baselines[pid]["path"]).parent
                     reference = item["results"]["sourceChannels"].get("reference", {})

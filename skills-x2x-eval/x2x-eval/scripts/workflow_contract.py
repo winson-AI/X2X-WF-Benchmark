@@ -24,6 +24,44 @@ def stamp(value):
     return value
 
 
+MEDIA = frozenset({"screenshot", "after", "video"})
+
+
+def _name(value):
+    return isinstance(value, str) and bool(value.strip()) and value == value.strip()
+
+
+def _validate_signals(case):
+    signals = case.get("signals", {})
+    require(isinstance(signals, dict) and set(signals) <= {"effects", "facts", "content"})
+    require(all(isinstance(v, dict) for v in signals.values()))
+    require(case["basis"] == "paired" or not any(signals.values()))
+    facts = {}
+    for name, item in signals.get("content", {}).items():
+        require(_name(name) and isinstance(item, dict) and set(item) == {"kind", "binding", "channel"})
+        kind, channel = item["kind"], item["channel"]
+        require(_name(channel) and kind in {"deterministic", "semantic-dynamic", "transient",
+                                          "render-noise", "replayable"})
+        stamp(item["binding"])
+        if channel in MEDIA:
+            require("ui" in case["dimensions"] and kind != "semantic-dynamic")
+            require(kind != "transient" or channel == "video")
+            require(kind != "render-noise" or channel != "video")
+        else:
+            require(kind not in ("render-noise", "transient"))
+            facts[name] = kind
+    require(signals.get("facts", {}) == facts)
+    for name, rule in signals.get("effects", {}).items():
+        require(_name(name) and isinstance(rule, dict) and rule["expect"] in ("change", "unchanged"))
+        kind = rule["kind"]
+        fields = {"value": {"channel"}, "node": {"step"}, "region": {"step", "region"}}
+        require(kind in fields and set(rule) == fields[kind] | {"kind", "expect", "binding"})
+        require(all(_name(rule[f]) for f in fields[kind]))
+        require(kind != "value" or rule["channel"] not in MEDIA)
+        stamp(rule["binding"])
+    return signals
+
+
 def plan(cases):
     require(isinstance(cases, list) and cases)
     result = {}
@@ -55,7 +93,8 @@ def plan(cases):
                 stamp(goal["provider"])
                 require(metrics.number(goal["threshold"]) >= 0)
                 metrics.higher(goal["operator"])
-        result[key] = dict(goals=goals, source=stamp(case["source"]), basis=case["basis"],
+        signals = _validate_signals(case)
+        result[key] = dict(signals=signals, goals=goals, source=stamp(case["source"]), basis=case["basis"],
                            exact=values, dimensions=case["dimensions"])
     return result
 
@@ -80,6 +119,34 @@ def measure(goals, readings):
         met = value is not None and metrics.passes(value, goal["operator"], goal["threshold"])
         result[key] = "MET" if met else "OVER" if value is not None else "MISSING"
     return result
+
+
+def effect_issues(rules, source, target):
+    """A transition must start from the same object state and reproduce its observed result."""
+    findings = {}
+    media = {item["channel"] for item in rules.get("content", {}).values()} & MEDIA
+    for side in (source, target):
+        require(isinstance(side, dict) and set(side) <= {"effects", "facts", "media"})
+        require(side.get("media", {}).keys() == media)
+        for channel in media:
+            stamp(side["media"][channel])
+        for key in ("effects", "facts"):
+            require(side.get(key, {}).keys() == rules.get(key, {}).keys())
+    for name, rule in rules.get("effects", {}).items():
+        left, right = source["effects"][name], target["effects"][name]
+        for pair in (left, right):
+            require(isinstance(pair, list) and len(pair) == 2)
+            for value in pair:
+                stamp(value)
+        require(rule["expect"] in ("change", "unchanged"))
+        if (left[0] != left[1]) != (rule["expect"] == "change"):
+            raise ValueError("source effect contradicts expectation: " + name)
+        if left != right:
+            findings["local:" + name] = "initial" if left[0] != right[0] else "outcome"
+    for name in rules.get("facts", {}):
+        if stamp(source["facts"][name]) != stamp(target["facts"][name]):
+            findings["dynamic:" + name] = "business"
+    return findings
 
 
 def evaluate(request):
@@ -119,13 +186,43 @@ def evaluate(request):
         checks = pair["failedChecks"]
         require(isinstance(checks, list) and all(isinstance(k, str) and k for k in checks))
         checks = checks + [k for k, v in verified.items() if v == "FAIL"]
+        signals = pair.get("signals", {})
+        if any(rule["signals"].values()):
+            require(signals.keys() == {"source", "target"})
+        else:
+            require(not signals)
+        local = effect_issues(rule["signals"], signals.get("source", {}), signals.get("target", {}))
+        for key, item in rule["signals"].get("content", {}).items():
+            channel = item["channel"]
+            if channel not in MEDIA:
+                continue
+            if channel in rule["exact"]:
+                for side in ("source", "target"):
+                    require(pair[side][channel] == digest(signals[side]["media"][channel]))
+            else:
+                # Equivalence belongs to native verification, never to equality of raw files.
+                require(channel in verified or "targetMedia" in verified or "visualChecks" in verified)
+        checks.extend(local)
         if differences or checks:
             route = route or "IMPLEMENTATION"
         repairs = sorted(set(differences + checks))
         if route != "IMPLEMENTATION":
             repairs = []
-        rows[cid] = dict(repairChannels=repairs, goals=goals, differences=differences, route=route,
+        steps = {}
+        for name, effect in rule["signals"].get("effects", {}).items():
+            key = "local:" + name
+            before, after = signals["target"]["effects"][name]
+            steps[name] = dict(kind=effect["kind"], expected=effect["expect"],
+                               observed="change" if before != after else "unchanged",
+                               status="FAIL" if key in local else "PASS")
+            if "step" in effect:
+                steps[name]["step"] = effect["step"]
+            if key in local:
+                steps[name]["phase"] = local[key]
+        rows[cid] = dict(local=local, repairChannels=repairs, goals=goals, differences=differences, route=route,
                          status="PASS" if not route else "FAIL" if route == "IMPLEMENTATION" else "BLOCKED")
+        if steps:
+            rows[cid]["effects"] = steps
     return dict(rows=rows, accepted=all(not row["route"] for row in rows.values()))
 
 

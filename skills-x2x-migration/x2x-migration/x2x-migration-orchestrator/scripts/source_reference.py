@@ -61,6 +61,11 @@ def drift_details(first, current, changes):
         return sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
 
     result = {}
+    if "signals" in changes:
+        for group in ("facts", "effects"):
+            old = first.get("signals", {}).get(group, {})
+            new = current.get("signals", {}).get(group, {})
+            result[group] = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
     if "content" in changes:
         result["frames"] = changed("frameDigests")
     if "evaluationTiming" in changes:

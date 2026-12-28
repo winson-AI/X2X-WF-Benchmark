@@ -519,6 +519,8 @@ def bind_slices(context, plan, contract, prior_profile, report, approval, max_at
                 retained = _passed_metrics(final)
                 if retained:
                     context.route["metricHistory"] = retained
+                if state.get("effectHistory"):
+                    context.route["effectHistory"] = state["effectHistory"]
                 entry = state.get("evaluation", {})
                 if entry.get("mode") == "optimize":
                     context.route["evaluationHistory"] = {
@@ -608,6 +610,14 @@ def bind_run(path, cfg, cases, base, out, *, approval=None, strategy=None):
     summaries = sorted(k for k in record["files"] if k.startswith("attempt-")
                        and k.count("/") == 1 and k.endswith("/evaluation-summary.json"))
     trusted = "recovery" in actual or report.get("evidenceStatus") == "CURRENT"
+    effects = sorted(k for k in record["files"] if k.startswith("attempt-")
+                     and k.count("/") == 1 and k.endswith("/effect-decisions.json"))
+    if trusted and effects:
+        link["effectHistory"] = sealed(effects[-1])
+    elif trusted and "iteration.json" in record["files"]:
+        prior_effects = sealed("iteration.json").get("effectHistory")
+        if prior_effects:
+            link["effectHistory"] = prior_effects
     if trusted and summaries:
         latest = max(summaries, key=lambda name: int(name.split("/")[0].split("-")[1]))
         link["evaluationHistory"] = dict(history=sealed(latest)["history"])

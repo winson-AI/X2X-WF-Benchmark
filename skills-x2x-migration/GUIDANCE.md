@@ -163,4 +163,8 @@ python3 -B "$ENTRY/scripts/x2x.py" assess --profile "$PROFILE" --out "$SLICE_REP
 
 ## 必需评估
 
+先核对源端状态、数据和选择器，再确认各轮实际执行的样本数量。连续变化区域仅作为补采线索。分别报告动作是否执行、业务状态是否改变、视频能否测量。修复前核对失败样本及其候选源码，复验后按[交付证据复核](x2x-migration/x2x-migration-orchestrator/references/delivery-review.md)确认历史证据仍然可用。
+
+参阅[动态基准与局部效果](x2x-migration/x2x-migration-orchestrator/references/live-verification.md)，用 dynamicContent、liveExecution.conditions 和 localEffects 分别冻结数据来源、稳定采集条件及动作前后效果。
+
 先运行 preflight 检查双端观测与评估能力，再按需为附加目标选择 advisory 或 optimize。按源端范围核对每轮必测维度、未覆盖动作和缺证项。检查每个失败目标的源码映射、安装摘要和同一构建的最差样本。详见[必需评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。

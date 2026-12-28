@@ -31,6 +31,7 @@ import stability
 import metric_closure
 import metric_repairs
 import live_capture
+import state_effects
 import dom_knowledge
 import capability_plan
 import app_content
@@ -68,7 +69,7 @@ class BrowserUnavailable(Exception):
 class IncompleteObservation(ValueError):
     def __init__(self, case_id, side, channel, measured, *, reason=None, route="TEST"):
         result = measured[channel]
-        if channel == "channels":
+        if channel in ("channels", "effects"):
             super().__init__(reason or "missing observation: " + case_id)
         elif channel == "behavior":
             super().__init__(f"{side} behavior evidence missing or stale: {case_id}")
@@ -503,6 +504,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
     active_case = active_side = None
     collected = {}
     captures_by_case = {}
+    signals, effect_history, effect_round = {}, dict(cfg.get("_iteration", {}).get("effectHistory", {})), {}
     workflow_samples = []
     evaluation_round = None
     external_samples = []
@@ -525,8 +527,19 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             for cid in series[-1]:
                 stability.combine([sample[cid] for sample in series], repeats)
 
+    def record_effects():
+        if effect_round or not signals or not workflow_samples:
+            return
+        files = {cid: {name: after[name] for name in mapping[cid]} for cid in signals}
+        effect_round.update(state_effects.decisions(workflow_samples, effect_history, files,
+                                                    {cid: builds.get((cid, "target")) for cid in signals}))
+        if effect_round:
+            save_evidence(attempt_folder / "effect-decisions.json", effect_round)
+            effect_history.update(effect_round)
+
     def record_defects(folder, gaps, target, links):
         """Persist independently measured defects even if a later comparison cannot finish."""
+        record_effects()
         for gap in gaps:
             gap.update(inputSha256=samples[gap["id"]])
             gap.setdefault("route", "REVIEW" if gap["channel"] == "audit" else "IMPLEMENTATION")
@@ -550,19 +563,24 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             for cid in tasks.keys() & goal_reports.keys():
                 tasks[cid]["preview"] = batch["outcomes"][cid]["preview"]
                 tasks[cid]["goals"] = goal_reports[cid]
-            if evaluator and evaluator["mode"] == "optimize":
-                for cid, task in tasks.items():
-                    if len(series) > 1:
-                        repair_context.bind_samples(task, folder, cid, len(series))
-                    if evaluation_round:
-                        detail = evaluation_feedback.task(evaluation_round, cid, folder / "evaluation-summary.json")
-                        if detail:
-                            task["evaluation"] = detail
             for cid, task in tasks.items():
+                optimize = evaluator and evaluator["mode"] == "optimize"
+                if len(series) > 1 and (optimize or cid in effect_round):
+                    repair_context.bind_samples(task, folder, cid, len(series))
+                if optimize and evaluation_round:
+                    detail = evaluation_feedback.task(evaluation_round, cid, folder / "evaluation-summary.json")
+                    if detail:
+                        task["evaluation"] = detail
                 failures = [r["reply"]["result"]["rows"][cid] for r in workflow_samples
                             if r["reply"]["result"]["rows"][cid]["route"]]
                 if failures:
                     task["requiredEvaluation"] = failures
+                if cid in effect_round:
+                    task["effectDecision"] = effect_round[cid]
+                    task["effectRepairs"] = state_effects.guidance(by_case[cid], effect_round[cid])
+                    targets = task.get("targetSamples", [task["observations"]["target"]])
+                    for repair in task["effectRepairs"]:
+                        repair["observations"] = [targets[s["index"] - 1] for s in repair["samples"]]
             save_evidence(folder / "repair-tasks.json", tasks)
         return batch, tasks
 
@@ -589,6 +607,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
     def finish(status, **detail):
         # A later native interruption must retain failures from already checked samples.
         record_evaluation()
+        if workflow_samples and not effect_round and status == "BLOCKED" and len(workflow_samples) < repeats:
+            record_effects()
         result = dict(status=status, **detail)
         if required:
             result["requiredEvaluation"] = dict(skill="x2x-eval", plan=gov.digest(required),
@@ -596,6 +616,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                                                 receipts=[gov.digest(r) for r in workflow_samples])
             if workflow_samples:
                 result["requiredEvaluation"]["rows"] = [r["reply"]["result"]["rows"] for r in workflow_samples]
+        if effect_round:
+            result["effectDecisions"] = effect_round
         if evaluator:
             result["evaluation"] = evaluation_feedback.describe(evaluator, evaluation_round)
         if project and "attempts" in detail:
@@ -769,7 +791,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             active_case = cid = c["id"]
             hidden = {"expected", "behaviorEvidence", "fieldChecks", "when", "inputBinding",
                       "actionChecks", "observationSources", "observationAgreement",
-                      "assertionBasis", "implementationTrace", "runtimeSession", "executionChecks", "liveExecution", "visualChecks", "layoutChecks", "acceptanceGoals"}
+                      "assertionBasis", "implementationTrace", "runtimeSession", "executionChecks", "liveExecution", "dynamicContent", "localEffects", "visualChecks", "layoutChecks", "acceptanceGoals"}
             test = {k:v for k,v in c.items() if k not in hidden}
             args = dict(case=test)
             if side == "source":
@@ -918,6 +940,19 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                     binding["runId"] = run_id
                 captures_by_case.setdefault(cid, {})[side] = (dict(response, snapshotBefore=snapshot_before),
                                                               dest, binding)
+            if c.get("dynamicContent") or c.get("localEffects"):
+                try:
+                    signals.setdefault(cid, {})[side] = state_effects.project(
+                        c, side, response, dest, inline=True, viewport=viewport)
+                except (KeyError, ValueError, TypeError, OSError) as exc:
+                    measured["channels"] = _interrupted_channels(c, values, expected)
+                    measured["effects"] = dict(status="BLOCKED", issues=[dict(kind="incomplete-effect")])
+                    error = IncompleteObservation(cid, side, "effects", measured, reason=str(exc),
+                                                  route="SOURCE" if side == "source" else "TEST")
+                    if side == "target":
+                        repair_context.interrupted(c, error.details, {k: after[k] for k in mapping[cid]},
+                                                   builds, event_repairs)
+                    raise error from exc
             observed[cid] = row
             collected[cid] = (c, row, expected, measured)
         active_case = None
@@ -979,6 +1014,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                 stamp = source_reference.witness(root, references.get(cid, {}), iteration.source_values(values),
                     source_hits.get(cid, []), semantics.get(cid, {}), sample_builds[cid])
                 source_reference.pin_evaluation_timing(stamp, policy, by_case[cid])
+                if cid in signals:
+                    stamp["signals"] = state_effects.semantic_reference(signals[cid]["source"])
                 current[cid] = dict(witness=stamp, responseSha256=gov.sha(root / "response.json"))
             source_samples.append(dict(folder=folder.name, cases=current))
             drift, drift_details = {}, {}
@@ -1055,6 +1092,13 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
         if conflicts:
             return finish("NEEDS_DECISION" if cfg.get("onConflict") == "ask" else "BLOCKED",
                           route="SOURCE", sourceConflicts=conflicts)
+        if not exploring:
+            drift = [cid for cid, prior in effect_history.items() if cid in by_case and
+                     (cid not in signals or prior["basis"] != state_effects.source_basis(
+                         state_effects.obligations(by_case[cid]), signals[cid]["source"]))]
+            if drift:
+                return finish("BLOCKED", route="SOURCE", sourceConflicts=drift,
+                              reason="source effect baseline changed, review before generation")
         if references:
             save_evidence(out / "baseline/source-reference.json", references)
         inventory = {cid: data["dom"] for (cid, side), data in tracker.observed.items()
@@ -1101,6 +1145,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                     return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps)
             attempt = next_attempt
             workflow_samples.clear()
+            effect_round.clear()
             folder = out / f"attempt-{attempt:02d}"
             goal_reports = {}
             tracker.next_attempt()
@@ -1273,7 +1318,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                     need(manifest(trees["target"]) == after, "target changed during evaluation")
                 try:
                     receipt, gaps = workflow.compare(required, baseline, observed, gaps, attempt,
-                                                     index + 1, repeats, after, goal_reports)
+                                                     index + 1, repeats, after, goal_reports, signals)
                 except _RUN_ERRORS as exc:
                     route = "ENVIRONMENT" if isinstance(exc, (workflow.Unavailable, OSError)) else "REVIEW"
                     record_evaluation()
@@ -1287,7 +1332,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                                   issues=_partial_findings(missing, gaps, route), gaps=gaps)
                 save_evidence(folder / "workflow-feedback.json", receipt)
                 workflow_samples.append(receipt)
-                if evaluator and evaluator["mode"] == "optimize" and repeats > 1:
+                if repeats > 1 and (signals or evaluator and evaluator["mode"] == "optimize"):
                     # Finish the same-build series after measured differences. Keep every failure,
                     # including those seen only before an otherwise successful last observation.
                     if gaps:
@@ -1322,6 +1367,11 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                 for cid in target_regression.owners({"files": [name]}, mapping):
                     gaps.append(dict(id=cid, channel="targetRegression",
                                      reason="unverified target capability: " + key, actual=key))
+            record_effects()
+            for cid, decision in effect_round.items():
+                if decision["decision"] in ("RECHECK_SOURCE", "RECHECK_EXECUTION"):
+                    gaps.append(dict(id=cid, channel="effectReview", actual=decision["decision"],
+                                     route="SOURCE" if decision["decision"] == "RECHECK_SOURCE" else "REVIEW"))
             next_ledger = ledger.copy()
             audited = not gaps
             if audited:
@@ -1355,6 +1405,9 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
             # All cases were rerun against the same frozen inputs. A different input
             # returns BLOCKED above, before it can retire any outstanding sample.
             comparison_round, repair_tasks = record_defects(folder, gaps, target, links)
+            if any(r["decision"] in state_effects.REVIEW for r in effect_round.values()):
+                scenario_rounds.append(comparison_round)
+                return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps, effectDecisions=effect_round)
             if edit:
                 feedback = preview_control.feedback(edit, goal_reports, builds.get((edit["caseId"], "target")),
                                                     evaluation_round, history=scenario_rounds)
@@ -1375,12 +1428,15 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False):
                     published = write_report(diagnostic, tracker.report(set()))
                     if published:
                         frozen[str(published)] = gov.sha(published)
-                diagnosis = {"requiredEvaluation": [r["reply"]["result"]["rows"] for r in workflow_samples],
-                             "affected":sorted({g["id"] for g in gaps}),
+                diagnosis = {"affected":sorted({g["id"] for g in gaps}),
                              "channels":sorted({g["channel"] for g in gaps})}
                 if "diagnose" in cfg["plugins"]:
                     diagnosis.update(hook("diagnose", folder / "diagnose", gaps=gaps, mapping=mapping,
                                           repairTasks=repair_tasks))
+                # Diagnosis is advisory. Hand the next generator only controller-owned decisions.
+                diagnosis["requiredEvaluation"] = [r["reply"]["result"]["rows"] for r in workflow_samples]
+                if effect_round:
+                    diagnosis["effectDecisions"] = effect_round
                 diagnosis["pendingReplays"] = pending
                 save_evidence(folder / "diagnosis.json", diagnosis)
             unchanged()

@@ -27,6 +27,7 @@
   ],
   "properties": {
     "workflowPlan": {"type":"object","required":["files","adapter","planning"]},
+    "effectHistory": {"type":"object","additionalProperties":{"type":"object","required":["basis","complete","decision","candidate"]}},
     "workflowFeedback": {"type":"object","additionalProperties":{"type":"object","required":["status","route"]}},
     "evaluation": {"type":"object","required":["mode","planSha256","cases","paths","pending"]},
     "profileSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},

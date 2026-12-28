@@ -5,6 +5,7 @@ import tempfile
 import uuid
 
 import evidence
+import state_effects
 import governance as gov
 from implementation_trace import file_ids, task_writes, test_files
 import migration_planning
@@ -73,6 +74,10 @@ def _sample(base, source, root, project, probe, spec, used, pinned, prior=None, 
     claimed = set()
     measured = evidence.source_baseline(folder, spec, row, token, claimed, request=request,
                                         prior=prior[pid]["values"] if prior and pid in prior else None)
+    if spec.get("dynamicContent") or spec.get("localEffects"):
+        resolved = evidence.resolve_sources(folder, spec, "source", row)[0]
+        measured["signals"] = state_effects.semantic_reference(
+            state_effects.project(spec, "source", resolved, folder))
     if repeat:
         # Inheritance may replace tolerated differences with the old canonical assets.
         # Compare fresh observations before that happens.
@@ -81,12 +86,16 @@ def _sample(base, source, root, project, probe, spec, used, pinned, prior=None, 
         measured["witness"] = source_reference.witness(folder, measured.get("reference", {}),
             measured["observedSha256"], measured["sourceHits"], measured["semantics"],
             row.get("build", {}).get("sha256"))
+        if "signals" in measured:
+            measured["witness"]["signals"] = measured["signals"]
         if "sourceNoise" in spec.get("visualChecks", {}):
             # Inheritance rewrites image references. Preserve only the fresh sampling inputs.
             fresh = measured["reference"]
             measured["_fresh"] = dict(fresh, images=fresh["images"].copy())
     if prior and pid in prior:
         original = prior[pid]["receipt"]
+        if "signals" in original:
+            gov.require(gov.same(original["signals"], measured.get("signals")), "changed source effect")
         previous_root = gov.local(prior[pid]["root"], original["path"]).parent
         drift = source_reference.inherit(original.get("reference", {}), measured.get("reference", {}),
                                           previous_root, folder)
@@ -276,7 +285,7 @@ def _path(case, project):
     # profile. Each path replays that exact input under its own verification ID.
     fields = {key: case[key] for key in (
         "actions", "input", "expected", "channels", "factRefs", "ui", "assertionBasis", "when", "stateId",
-        "buildGroups", "interactionCoverage", "runtimeSession", "executionChecks", "liveExecution", "visualChecks", "layoutChecks", "acceptanceGoals",
+        "buildGroups", "interactionCoverage", "runtimeSession", "executionChecks", "liveExecution", "dynamicContent", "localEffects", "visualChecks", "layoutChecks", "acceptanceGoals",
         "fieldChecks", "behaviorEvidence", "actionChecks", "observationSources", "observationAgreement",
         "facets") if key in case}
     fields["plannedCaseId"] = case["id"]

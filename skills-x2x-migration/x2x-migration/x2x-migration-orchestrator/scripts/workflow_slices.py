@@ -3,6 +3,7 @@ import evidence
 import governance as gov
 import replay
 import stability
+import state_effects
 import workflow_evaluation as workflow
 
 
@@ -59,6 +60,8 @@ def assess(root, state, model, document, passed):
             route = row["route"] if index == len(samples) else None
             pair = workflow.pair(case, source, target, [row, checks, index, sample], route, codes,
                                  row.get("goals"), index - 1, verified=sample["checks"])
+            if "signals" in sample:
+                pair["signals"] = sample["signals"]
             record = workflow.assess(plan, {pid: pair}, revision, index, count, state["baseline"], final)
             receipts.append(record)
         if passed:
@@ -67,6 +70,14 @@ def assess(root, state, model, document, passed):
         decisions = [r["reply"]["result"]["rows"][pid] for r in receipts]
         worst = next((d for d in decisions if d["route"]), decisions[-1])
         feedback[pid] = dict(receipts=receipts, status=worst["status"], route=worst["route"])
+        prior = state.get("effectHistory", {}).get(pid)
+        files = state.get("productionBindings", {}).get(aid, {}).get("files", {})
+        report = state_effects.decision(receipts, pid, prior, files=files, build=row.get("build"))
+        if report:
+            state.setdefault("effectHistory", {})[pid] = report
+            feedback[pid].update(effectDecision=report, effectRepairs=state_effects.guidance(spec, report))
+            gov.require(not passed or report["decision"] not in state_effects.REVIEW,
+                        "effect requires review before approval: " + pid)
     state["workflowFeedback"] = feedback
 
 
@@ -95,4 +106,6 @@ def work(state, plan):
         if pid in active and entry["route"]:
             pending[pid] = dict(route=entry["route"], samples=[
                 item["reply"]["result"]["rows"][pid] for item in entry.get("receipts", [])])
+            if "effectDecision" in entry:
+                pending[pid].update(effectDecision=entry["effectDecision"], effectRepairs=entry["effectRepairs"])
     return dict(plan=gov.digest(frozen), cases={pid: obligations[pid] for pid in sorted(active)}, pending=pending)

@@ -60,9 +60,9 @@ def measured(finding):
             if status == "BLOCKED" and isinstance(detail, dict) and detail.get("status") == "FAIL":
                 status = "FAIL"
             channel = key
-            if key in {"sourceChannels", "targetChannels", "targetMedia"} and isinstance(detail, dict):
+            if key in {"sourceChannels", "targetChannels", "targetMedia", "localEffects"} and isinstance(detail, dict):
                 channel = detail.get("channel", key)
-            category = None
+            category = detail.get("category") if key == "localEffects" and isinstance(detail, dict) else None
             if status == "BLOCKED" and layer != "ENVIRONMENT" and key.startswith(("source", "target")):
                 category = key[:6].upper()
             elif status == "FAIL" and layer in {"TEST", "ENVIRONMENT"}:

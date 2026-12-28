@@ -7,6 +7,7 @@ import sys
 import governance as gov
 import observation_sources
 import skill_paths
+import state_effects
 import workflow_contract as contract
 
 
@@ -26,11 +27,14 @@ def check(plan):
 
 
 def invoke(plan, action, **payload):
-    request = dict(protocol=contract.PROTOCOL, action=action, **payload)
+    # Snapshot the exact wire payload. The controller reuses per-case dictionaries
+    # when it acquires the next target sample, but previous receipts are immutable.
+    encoded = json.dumps(dict(protocol=contract.PROTOCOL, action=action, **payload), allow_nan=False).encode()
+    request = gov.strict_json(encoded)
     check(plan)
     try:
         proc = subprocess.run([sys.executable, "-I", "-B", plan["adapter"]],
-                              input=json.dumps(request, allow_nan=False).encode(), capture_output=True, timeout=30)
+                              input=encoded, capture_output=True, timeout=30)
     except subprocess.TimeoutExpired as exc:
         raise Unavailable("x2x-eval timeout") from exc
     check(plan)
@@ -69,7 +73,12 @@ def descriptor(spec, single, comparator=False):
             goals[g["id"]]["provider"] = gov.digest(g["provider"])
         if g["dimension"].lower() not in dimensions:
             dimensions.append(g["dimension"].lower())
-    return dict(id=spec["id"], goals=goals, source=gov.digest(spec), exact=exact, dimensions=dimensions,
+    state_effects.validate(spec)
+    if any(r["kind"] == "node" for r in spec.get("localEffects", [])) and "dom" not in dimensions:
+        dimensions.append("dom")
+    if spec.get("localEffects") and "path" not in dimensions:
+        dimensions.append("path")
+    return dict(id=spec["id"], signals=state_effects.obligations(spec), goals=goals, source=gov.digest(spec), exact=exact, dimensions=dimensions,
                 basis="paired" if single or "input" in spec else "assertion")
 
 
@@ -110,7 +119,7 @@ def assess(plan, pairs, attempt, sample, count, candidate, final=True):
     return invoke(plan, "evaluate", cases=cases, pairs=pairs, context=context)
 
 
-def compare(plan, baseline, observed, gaps, attempt, sample, count, candidate, reports):
+def compare(plan, baseline, observed, gaps, attempt, sample, count, candidate, reports, signals=None):
     pairs, differences = {}, {}
     for case in plan["planning"]["request"]["cases"]:
         cid = case["id"]
@@ -119,9 +128,20 @@ def compare(plan, baseline, observed, gaps, attempt, sample, count, candidate, r
         issues = [g for g in gaps if g["id"] == cid and g["channel"] not in differences[cid]]
         pairs[cid] = pair(case, baseline[cid], observed[cid], [baseline[cid], observed[cid], issues],
                           failed=[g["channel"] for g in issues], goals=reports.get(cid))
+        if signals and cid in signals:
+            pairs[cid]["signals"] = signals[cid]
+            for key, stamp in signals[cid]["source"].get("media", {}).items():
+                gov.require(baseline[cid][key] == stamp and observed[cid][key] == signals[cid]["target"]["media"][key],
+                            "dynamic media changed after verification")
+                if key not in case["exact"]:
+                    failed = any(g["id"] == cid and g["channel"] == key for g in gaps)
+                    pairs[cid]["verifiedChecks"][key] = "FAIL" if failed else "PASS"
     receipt = assess(plan, pairs, attempt, sample, count, candidate)
     # The independent verifier must agree before any repair can consume the evaluator's differences.
     for cid, row in receipt["reply"]["result"]["rows"].items():
+        for key, phase in row["local"].items():
+            detail = state_effects.detail(plan["planning"]["reply"]["result"][cid]["signals"], key, phase)
+            gaps.append(dict(id=cid, actual=phase, reason="source effect mismatch", **detail))
         native = {g["channel"] for g in gaps if g["id"] == cid}
         if row["route"] and not any(g["id"] == cid for g in gaps):
             raise ValueError("incomplete or conflicting x2x-eval measurements: " + cid)
@@ -141,6 +161,7 @@ def verify(plan, receipts, ids, attempt, count, *, candidate=None, baseline=None
                 and len(receipts) == count and count > 0, "incomplete required evaluation")
     cases = [case for case in planning["request"]["cases"] if case["id"] in ids]
     gov.require(set(c["id"] for c in cases) == ids, "workflow case scope mismatch")
+    signals = {}
     references = {}
     if baseline is not None:
         references = {c["id"]: {k: gov.digest(baseline[c["id"]][k]) for k in c["exact"]} for c in cases}
@@ -148,6 +169,8 @@ def verify(plan, receipts, ids, attempt, count, *, candidate=None, baseline=None
         request, reply = item["request"], item["reply"]
         ctx = request["context"]
         for cid, pair_data in request["pairs"].items():
+            source = pair_data.get("signals", {}).get("source", {})
+            gov.require(gov.same(signals.setdefault(cid, source), source), "changed effect reference")
             gov.require(references.setdefault(cid, pair_data["source"]) == pair_data["source"],
                         "changed source in required evaluation")
         gov.require(gov.same(request["cases"], cases) and request["pairs"].keys() == ids

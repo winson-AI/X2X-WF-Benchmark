@@ -477,7 +477,7 @@ def run(root):
         series = declared("baseline/source-samples.json").get("samples")
         if isinstance(series, list):
             report["engineering"]["sourceSampleCounts"] = {s["id"]: len(series) for s in specs}
-    for field in ("requiredEvaluation", "evaluation", "sourceDrift", "sourceDriftDetails", "captureWindow"):
+    for field in ("effectDecisions", "requiredEvaluation", "evaluation", "sourceDrift", "sourceDriftDetails", "captureWindow"):
         if field in result:
             report["engineering"][field] = result[field]
     report["engineering"]["buildRecords"] = sorted(name for name in files
@@ -502,7 +502,7 @@ def run(root):
         parent = declared("iteration.json")
         if parent:
             private = {"sourceValues", "sourceKeys", "targetBaseline", "sourceReference", "sourceRoot",
-                       "sourceHits", "semantics", "recoveryRoot", "openFindings", "evaluationHistory"}
+                       "sourceHits", "semantics", "recoveryRoot", "openFindings", "evaluationHistory", "effectHistory"}
             report["previousIteration"] = {k: v for k, v in parent.items() if k not in private}
         policy = declared("acceptance-policy.json") or {}
         replay_files = ["acceptance-policy.json", "test-design.json"]
@@ -602,9 +602,17 @@ def locked_slices(context):
     report["engineering"]["domBaselines"] = receipts
     report["engineering"]["domInventory"] = state.get("domInventory", {})
     if state.get("workflowPlan"):
-        report["engineering"]["requiredEvaluation"] = dict(skill="x2x-eval", paths={
-            pid: {k: v for k, v in item.items() if k != "receipts"}
-            for pid, item in state.get("workflowFeedback", {}).items()})
+        decisions = {pid: item["effectDecision"] for pid, item in state.get("workflowFeedback", {}).items()
+                     if "effectDecision" in item}
+        if decisions:
+            report["engineering"]["effectDecisions"] = decisions
+        paths = {}
+        for pid, item in state.get("workflowFeedback", {}).items():
+            paths[pid] = {k: v for k, v in item.items() if k != "receipts"}
+            effects = [r["reply"]["result"]["rows"][pid].get("effects", {}) for r in item.get("receipts", [])]
+            if any(effects):
+                paths[pid]["effectSamples"] = effects
+        report["engineering"]["requiredEvaluation"] = dict(skill="x2x-eval", paths=paths)
     if state.get("evaluation"):
         import slice_evaluation
         report["engineering"]["evaluation"] = slice_evaluation.report(state)
@@ -638,17 +646,35 @@ def markdown(report):
         lines += ["## 采集窗口未稳定", "",
                   f"已采集 {window['samples']} 帧，连续满足条件 {window['consecutive']} 帧。",
                   "- 变化统计 " + show(window["changes"]), ""]
+        if "retryFramesUsed" in window:
+            lines.append(f"- 已用补采帧 {window['retryFramesUsed']}")
+        for area in window.get("motionRegions", []):
+            lines.append(f"- 内容区 XYWH {show(area['bounds'])} px，变化 {area['pixels']} 像素，"
+                         f"单像素最多变化 {area['peakTransitions']} 次")
     if drift := report["engineering"].get("sourceDrift"):
         lines += ["## 源端复采差异", ""]
         for cid, reasons in drift.items():
             details = report["engineering"].get("sourceDriftDetails", {}).get(cid, {})
             lines.append(f"- {show(cid)} {show(reasons)} {show(details) if details else ''}")
         lines.append("")
+    if decisions := report["engineering"].get("effectDecisions"):
+        lines += ["## 局部效果复验", ""]
+        for cid, item in decisions.items():
+            lines.append(f"- {show(cid)} · {show(item['decision'])} · 未满足 {show(item['failed'])}"
+                         f" · 恢复 {show(item['restored'])} · 退化 {show(item['regressed'])}")
     if required := report["engineering"].get("requiredEvaluation"):
         lines += ["## 必需评估", "", "x2x-eval 逐路径核验，交付结论另计。", ""]
         for index, rows in enumerate(required.get("rows", [required.get("paths", {})]), 1):
             for pid, row in rows.items():
                 lines.append(f"- {show(pid)} · {index} · {show(row['status'])} · {show(row['route'] or '通过')}")
+                samples = row.get("effectSamples", [row.get("effects", {})])
+                for number, checks in enumerate(samples, 1):
+                    for name, effect in checks.items():
+                        step = effect.get("step", name)
+                        lines.append(f"  - {show(name)} · {show(effect['kind'])} · {show(step)} · "
+                                     f"样本 {number if 'effectSamples' in row else index} · "
+                                     f"预期 {show(effect['expected'])} · 实测 {show(effect['observed'])} · "
+                                     f"{show(effect['status'])}")
     if extra := report["engineering"].get("evaluation"):
         lines += ["## 可选评估", "", f"模式 {show(extra['mode'])}。原生验收仍独立生效。", ""]
         for key in ("unavailable", "excluded", "error", "pending"):

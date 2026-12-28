@@ -89,6 +89,16 @@ def _requirements(spec, side):
             yield name, "attributes", read["attribute"]
         if read["beforeTree"]:
             yield name, "beforeTree", None
+    live = spec.get("liveExecution", {})
+    if "conditions" in live:
+        for check in live["conditions"][side]:
+            for key in ("id", "within"):
+                if key in check:
+                    yield "readiness", "nodeIds", check[key]
+            if "itemKey" in check:
+                yield "readiness", "attributes", "itemKey"
+            if "attribute" in check:
+                yield "readiness", "attributes", check["attribute"]
     actions = spec.get("actions")
     for i, action in enumerate(actions if isinstance(actions, list) else []):
         kind = action.get("type") if isinstance(action, dict) else action
@@ -137,7 +147,7 @@ def _subtree(nodes, root):
     return [n for n in nodes if n is root or n["path"].startswith(path + "/")]
 
 
-def _read(nodes, read, *, implicit=False):
+def _read(nodes, read, *, implicit=False, allow_absence=False):
     sel = read["selector"]
     if "within" in sel:
         roots = [n for n in nodes if n["id"] == sel["within"]]
@@ -149,6 +159,9 @@ def _read(nodes, read, *, implicit=False):
         nodes = _subtree(nodes, roots[0])[1:]
     if "itemKey" in sel:
         rows = [n for n in nodes if "itemKey" in n["attrs"] and n["item"] == sel["itemKey"]]
+        if allow_absence and not rows and read["kind"] in ("count", "exists"):
+            require(not any(n["obscured"] for n in nodes), "opaque-surface")
+            return 0 if read["kind"] == "count" else False
         if implicit and not rows:
             require(not any(n["obscured"] for n in nodes), "opaque-surface")
             raise ValueError("missing-field")
@@ -156,7 +169,7 @@ def _read(nodes, read, *, implicit=False):
         nodes = [n for n in _subtree(nodes, rows[0]) if n["item"] == sel["itemKey"]]
     require(not any(n["obscured"] for n in nodes), "opaque-surface")
     matches = [n for n in nodes if n["id"] == sel["id"]]
-    require(matches or "within" in sel, "missing-field")
+    require(matches or "within" in sel or allow_absence, "missing-field")
     require(not any(n["private"] for n in matches), "private-field")
     kind = read["kind"]
     if kind == "count":
@@ -173,6 +186,13 @@ def _read(nodes, read, *, implicit=False):
         require(key in attrs and _scalar(attrs[key]), "missing-or-invalid-attribute")
         values.append(False if key == "enabled" and node["forced_disabled"] else attrs[key])
     return values if kind == "list" else values[0]
+
+
+def state_value(nodes, selector, kind, attribute=None):
+    """Explicit state checks have an independently bound frame as their root."""
+    require(any(n["id"] and not n["private"] and not n["obscured"] for n in nodes),
+            "no observable state anchor")
+    return _read(nodes, dict(selector=selector, kind=kind, attribute=attribute), allow_absence=True)
 
 
 def receiver_value(nodes, receiver, attribute):

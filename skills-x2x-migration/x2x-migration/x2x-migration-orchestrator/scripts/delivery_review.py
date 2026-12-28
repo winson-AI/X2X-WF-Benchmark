@@ -9,6 +9,7 @@ import skill_paths
 import scope_audit
 import metric_closure
 import stability
+import effect_delivery
 import repair_context
 
 
@@ -182,10 +183,19 @@ def slice_issues(root, context, state, plan, latest):
     if state["workflowStatus"] == "complete":
         import workflow_slices
         try:
-            workflow_slices.verify(state, plan, stability.policy(context.cfg)["finalSamples"] if context else 1)
+            count = stability.policy(context.cfg)["finalSamples"] if context else 1
+            workflow_slices.verify(state, plan, count)
         except _MISSING as exc:
             for path in plan["paths"]:
                 issues.setdefault(path["id"], _problem("EVALUATION", exc, "workflowFeedback"))
+        for spec in plan["paths"]:
+            pid = spec["id"]
+            if pid in issues:
+                continue
+            try:
+                effect_delivery.verify_slice(root, state, spec, state["workflowFeedback"][pid], count, latest[pid][0])
+            except _MISSING as exc:
+                issues[pid] = _problem("EVALUATION", exc, "workflowFeedback")
         facets = {p["id"] for p in plan["paths"] if p["facets"]}
         if facets and facets.isdisjoint(issues):
             try:
@@ -438,7 +448,8 @@ def run_report(root):
             try:
                 summary = result["requiredEvaluation"]
                 plan = gov.read(gov.local(root, "workflow-plan.json"))
-                count = stability.policy(gov.read(gov.local(root, "acceptance-policy.json")))["finalSamples"]
+                policy = gov.read(gov.local(root, "acceptance-policy.json"))
+                count = stability.policy(policy)["finalSamples"]
                 scope = [workflow_evaluation.descriptor(s, True, plan["comparator"]) for s in specs]
                 gov.require("acceptance-policy.json" in record["files"] and summary["skill"] == "x2x-eval"
                             and gov.same(summary["samples"], count) and summary["attempt"] == result["attempts"]
@@ -455,6 +466,7 @@ def run_report(root):
                 candidate = {k[len("target/"):]: v for k, v in record["files"].items() if k.startswith("target/")}
                 workflow_evaluation.verify(plan, receipts, ids, result["attempts"], count,
                                            candidate=candidate, baseline=design["source"])
+                effect_delivery.verify_run(root, record, result, specs, receipts, policy["policy"])
             except _MISSING as exc:
                 issues[""] = _problem("EVALUATION", exc, "workflow-plan.json")
             if result.get("evaluation", {}).get("mode") == "optimize":

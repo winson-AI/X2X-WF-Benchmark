@@ -110,6 +110,8 @@ python3 -B "$EVAL/scripts/evaluation_adapter.py" --describe
 
 ### 迁移必需评估与独立报告
 
+对动态页面和业务状态转换，先核实源端就绪条件、复采基准与局部效果。用原始样本复核每次修复，分别报告局部业务变化和视频可测性。参见[动态内容、动作效果和源码复验](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/live-verification.md)。
+
 单次、分片及最终验收都要求 x2x-eval。源端路径、输入、可观测通道与阈值确定必评范围。纯业务逻辑核对同一输入的实际输出，命令型路径核对绑定的断言与执行结果。界面路径按已有约束核对 App Content、DOM、交互与时序。未测项不计通过。
 
 `policy.evaluation.mode` 仅控制附加测量，省略或 `disabled` 仍执行必评。`advisory` 仅补充诊断。`optimize` 按显式目标追加约束，缺少必需能力时阻断。下例是需要合入完整迁移配置的片段，路径应指向含 `SKILL.md` 的评估目录。

@@ -27,6 +27,8 @@ def validate(spec, viewport):
 
 
 def require_replicas(spec, count):
+    if any(item["kind"] == "semantic-dynamic" for item in spec.get("dynamicContent", [])):
+        gov.require(count >= 2, "semantic dynamic content requires repeated source measurements")
     if "sourceNoise" in spec.get("visualChecks", {}):
         gov.require(count >= 3, "source noise requires three samples")
 
@@ -71,12 +73,17 @@ def compare(history, folder, ref, changes, receipt):
     return [key for key in changes if key != "content"]
 
 
-def differences(left, right):
-    """Count affected pixels once across all channels, including alpha."""
+def delta_mask(left, right):
+    """Maximum per-pixel difference over all bands, including alpha."""
     from PIL import ImageChops
     bands = ImageChops.difference(left, right).split()
     mask = bands[0]
     for band in bands[1:]:
         mask = ImageChops.lighter(mask, band)
+    return mask
+
+
+def differences(left, right):
+    mask = delta_mask(left, right)
     bounds = mask.getbbox()
     return bounds, sum(mask.histogram()[1:]), mask.getextrema()[1]
