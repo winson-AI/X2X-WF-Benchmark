@@ -285,7 +285,7 @@ def _path(case, project):
     # profile. Each path replays that exact input under its own verification ID.
     fields = {key: case[key] for key in (
         "actions", "input", "expected", "channels", "factRefs", "ui", "assertionBasis", "when", "stateId",
-        "buildGroups", "interactionCoverage", "runtimeSession", "executionChecks", "liveExecution", "motionBindings", "dynamicContent", "localEffects", "responseTiming", "visualChecks", "layoutChecks", "acceptanceGoals",
+        "buildGroups", "interactionCoverage", "runtimeSession", "executionChecks", "liveExecution", "motionBindings", "dynamicContent", "localEffects", "applicationProbe", "responseTiming", "visualChecks", "layoutChecks", "acceptanceGoals",
         "fieldChecks", "behaviorEvidence", "actionChecks", "observationSources", "observationAgreement",
         "facets") if key in case}
     fields["plannedCaseId"] = case["id"]

@@ -76,3 +76,94 @@ def diagnose(details, spec, samples, start, viewport, space, side):
         if spec.get("anchor"):
             item["sourceAnchor"] = spec["anchor"]
         area["attribution"] = item
+
+
+def correlate(details, spec, samples, receipt, root, claim, space=None):
+    """Only an independently bound event from the observed component may refine geometry."""
+    if receipt.get("side") != "source" or "motionTrace" not in receipt:
+        return
+    file = gov.artifact(root, receipt["motionTrace"])
+    claim(file)
+    trace = gov.strict_json(file.read_bytes())
+    gov.require(all(gov.same(trace[k], receipt[k]) for k in
+                    ("caseId", "side", "verificationId", "buildSha256", "inputSha256", "runId"))
+                and trace["clock"] == "execution-ms", "unbound motion trace")
+    frames = {s["image"]["path"]: i for i,s in enumerate(samples)}
+    gov.require(len(frames) == len(samples), "reused motion frame")
+    seen = set()
+    matches = {}
+    for event in trace["events"]:
+        name = event["node"]
+        site = spec["motionBindings"][name]["site"]
+        index = frames[event["frame"]]
+        frame = samples[index]
+        start = samples[index-1]["atMs"] if index else receipt["events"][-2]["atMs"]
+        gov.require(gov.text(event["id"], "event") not in seen and type(event["atMs"]) is int
+                    and start < event["atMs"] <= frame["atMs"] and event["site"] == gov.digest(site)
+                    and event["imageSha256"] == frame["image"]["sha256"], "unverified motion event")
+        seen.add(event["id"])
+        matches.setdefault((name,event.get("itemKey")),{}).setdefault(
+            gov.text(event["instance"], "runtime instance"),set()).add(index)
+    for area in details.get("motionRegions", []):
+        item = area["attribution"]
+        if item["status"] != "CANDIDATE":
+            continue
+        nodes = matches.get((item["node"],item.get("itemKey")), {})
+        if len(nodes) != 1:
+            continue
+        instance, indexes = next(iter(nodes.items()))
+        import app_content
+        bounds = app_content.pixel_bounds(area)
+        def crop(i):
+            return app_content.frame(gov.artifact(root, samples[i]["image"]).read_bytes(), space).crop(bounds).tobytes()
+        indexes = {i for i in indexes if i and crop(i-1) != crop(i)}
+        if len(indexes) >= 2:
+            item.update(status="CORROBORATED", runtimeInstance=instance, frames=sorted(indexes),
+                        code=spec["motionBindings"][item["node"]]["site"], traceSha256=gov.sha(file))
+            strategy = spec["motionBindings"][item["node"]].get("intervention")
+            control = trace.get("controls", {}).get(item["node"])
+            if strategy and control:
+                proof = controlled(root, control, receipt, item, area, strategy, claim, space)
+                item.update(status="VERIFIED", controlSha256=proof)
+
+
+def controlled(root, evidence, receipt, item, area, strategy, claim, space):
+    """Replay an approved one-factor intervention without changing the source baseline."""
+    import app_content
+    document = gov.artifact(root, evidence)
+    claim(document)
+    data = gov.strict_json(document.read_bytes())
+    expected = dict(side="source", caseId=receipt["caseId"], buildSha256=receipt["buildSha256"],
+                    inputSha256=receipt["inputSha256"], device=receipt["device"],
+                    baseRun=receipt["runId"], site=gov.digest(item["code"]),
+                    node=item["node"], itemKey=item["itemKey"], intervention=strategy)
+    gov.require(all(k in data and gov.same(data[k], v) for k,v in expected.items()),
+                "unbound motion control")
+    runs = data["runs"]
+    gov.require([run["phase"] for run in runs] == ["on","off","on"] and
+                len({gov.text(r["runId"], "control run") for r in runs} | {receipt["runId"]}) == 4,
+                "independent on/off/on control required")
+    bounds = app_content.pixel_bounds(area)
+    schedule = size = None
+    for run in runs:
+        series = run["frames"]
+        times = [f["atMs"] for f in series]
+        gov.require(3 <= len(series) <= 128 and all(type(t) is int and t >= 0 for t in times)
+                    and all(a < b for a,b in zip(times,times[1:])), "invalid control window")
+        offsets = [t-times[0] for t in times]
+        if schedule is None:
+            schedule = offsets
+        gov.require(offsets == schedule, "incomparable control schedule")
+        values = set()
+        for frame in series:
+            image = gov.artifact(root, frame["image"])
+            claim(image)
+            pixels = app_content.frame(image.read_bytes(), space)
+            size = size or pixels.size
+            owner = _owner(frame["tree"], area, list(size), space)
+            gov.require(pixels.size == size and bounds[2] <= size[0] and bounds[3] <= size[1]
+                        and owner and owner[:2] == (item["node"],item["itemKey"]),
+                        "control node or viewport changed")
+            values.add(pixels.crop(bounds).tobytes())
+        gov.require((len(values)>1) == (run["phase"]=="on"), "control did not isolate observed motion")
+    return gov.sha(document)

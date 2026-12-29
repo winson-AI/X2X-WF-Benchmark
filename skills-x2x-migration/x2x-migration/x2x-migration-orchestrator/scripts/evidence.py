@@ -68,6 +68,7 @@ def validate(spec, *, single=False):
     execution_receipt.validate(spec)
     state_effects.validate(spec)
     if not single and "plannedCaseId" not in spec:
+        gov.require(not spec.get("applicationProbe"), "application probe requires a planned path")
         # Command assertions cannot carry an arbitrary unverified observations object.
         actual = media_channels(spec)
         gov.require(all(r["channel"] in actual and r["kind"] not in {"semantic-dynamic", "render-noise"}
@@ -198,11 +199,16 @@ def request(spec, side=None, *, snapshot_before=False):
     result = dict(caseId=spec["id"], inputSha256=gov.digest(spec["input"]),
                   tree="tree" in media_channels(spec), **behavior_evidence.request(rule))
     result.update(fidelity_checks.request(spec))
+    if "applicationProbe" in spec:
+        result["probeSites"] = (spec["applicationProbe"][side] if side else
+                                {s:spec["applicationProbe"][s] for s in ("source","target")})
     if "responseTiming" in spec:
         result["timingMetrics"] = {k:v["metric"] for k,v in spec["responseTiming"].items()}
     if "executionChecks" in spec:
         if "liveExecution" in spec:
             result["liveExecution"] = live_capture.request(spec, side)
+            if side == "source" and spec.get("motionBindings"):
+                result["motionSites"] = {k: v["site"] for k,v in spec["motionBindings"].items() if "site" in v}
         result["executionDevice"] = spec["executionChecks"][side] if side else spec["executionChecks"]
     if rules := spec.get("layoutChecks", {}).get("collections"):
         result["collections"] = [dict(role=r[side] if side else {s:r[s] for s in ("source", "target")},

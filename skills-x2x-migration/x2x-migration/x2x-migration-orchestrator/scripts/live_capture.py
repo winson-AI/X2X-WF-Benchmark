@@ -18,9 +18,16 @@ def validate(spec):
     gov.require(isinstance(rules, dict), "invalid source motion bindings")
     for key, info in rules.items():
         gov.text(key, "motion node")
-        gov.require(isinstance(info, dict) and info.keys() == {"symbol","kind"}, "invalid motion hypothesis")
-        for value in info.values():
-            gov.text(value, "motion hypothesis")
+        gov.require(isinstance(info, dict) and info.keys() - {"site","intervention"} == {"symbol","kind"}, "invalid motion hypothesis")
+        for key in ("symbol", "kind"):
+            gov.text(info[key], "motion hypothesis")
+        if "intervention" in info:
+            gov.require("site" in info, "control requires a source site")
+            gov.text(info["intervention"], "control strategy")
+        if "site" in info:
+            site = info["site"]
+            gov.require(isinstance(site, dict) and site.get("role") in ("render", "state", "effect")
+                        and site.get("symbol") == info["symbol"], "invalid motion source site")
     rule = spec["liveExecution"]
     limits = {"minFrames", "quietMs", "timeoutMs", "maxSkewMs", "maxFrames"}
     gov.require("executionChecks" in spec and isinstance(rule, dict)
@@ -268,6 +275,8 @@ def verify(root, spec, side, receipt, row, media, inline, claim):
             views = ([motion_attribution.supplement(root, s, receipt, claim) for s in samples]
                      if side == "source" else samples)
             motion_attribution.diagnose(problem.details, spec, views, events[-2]["atMs"], viewport, space, side)
+            if side == "source":
+                motion_attribution.correlate(problem.details, spec, views, receipt, root, claim, space)
         except (KeyError, ValueError, TypeError, OSError, AttributeError):
             for area in problem.details.get("motionRegions", []):
                 area.pop("attribution", None)

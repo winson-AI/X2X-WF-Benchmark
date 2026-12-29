@@ -1,8 +1,6 @@
 """Controller-owned repair scope, single-site edits and reversible candidate decisions."""
-import hashlib
+import candidate_set
 import shutil
-import tempfile
-from pathlib import Path
 
 import metric_policy
 import stability
@@ -52,25 +50,6 @@ def _regressed(previous, current):
     return False
 
 
-def _apply(original, proposal):
-    before = gov.text(proposal["before"], "repair context").encode()
-    after = gov.text(proposal["after"], "replacement").encode()
-    gov.require(original.count(before) == 1 and before.strip() != after.strip(), "ambiguous or ineffective proposal")
-    new = original.replace(before, after, 1)
-    new.decode("utf8")
-    return new
-
-
-def _replace(path, contents):
-    """Atomic replacement inside the isolated generated tree, including rollback."""
-    gov.require(path.stat().st_nlink == 1, "linked repair target")
-    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
-        staged = Path(folder) / "source"
-        staged.write_bytes(contents)
-        shutil.copymode(path, staged)
-        staged.replace(path)
-
-
 def plan(gaps, tasks):
     result = {}
     for gap in _scoped(gaps):
@@ -117,34 +96,27 @@ class Candidates:
         self.seen = set(previous)
         self.pending = None
         self.events = []
+        self.replay = None
+        self.alternatives = []
+        self.origin = None
 
     def apply(self, folder, options, proposal, baseline, gaps, reports=None):
         gov.require(self.pending is None and gov.manifest(self.root) == baseline, "candidate changed by provider")
-        gov.require(isinstance(proposal, dict) and set(proposal) == {"finding", "file", "sha256", "before",
-                    "after", "reason"} and proposal["finding"] in options, "unbound repair proposal")
+        changed, candidate = candidate_set.compile_patch(self.root, baseline, options, proposal)
         option = options[proposal["finding"]]
-        name = proposal["file"]
-        gov.text(proposal["reason"], "repair reason")
-        gov.require(name in option["files"] and not gov.is_control_path(name)
-                    and baseline[name] == proposal["sha256"] == option["files"][name], "stale or unmapped proposal")
-        path = gov.local(self.root, name)
-        original = path.read_bytes()
-        new = _apply(original, proposal)
-        candidate = {**baseline, name:hashlib.sha256(new).hexdigest()}
-        self.seen.update([gov.digest(baseline), gov.digest([name, baseline[name]])])
         identity = gov.digest(candidate)
-        file_identity = gov.digest([name, candidate[name]])
-        gov.require(identity not in self.seen and file_identity not in self.seen, "repeated repair candidate")
-        self.seen.update([identity, file_identity])
+        gov.require(identity not in self.seen, "repeated repair candidate")
+        self.seen.update([gov.digest(baseline), identity])
+        for name in changed:
+            self.seen.update([gov.digest([name, baseline.get(name)]), gov.digest([name, candidate[name]])])
         snapshot = folder / "prior-source"
         shutil.copytree(self.root, snapshot, symlinks=True)
         gov.require(gov.manifest(snapshot) == baseline, "changed candidate snapshot")
-        self.pending = dict(file=name, snapshot=snapshot, baseline=baseline, proposal=proposal,
+        candidate_set.publish(self.root, baseline, changed, candidate)
+        self.pending = dict(files=sorted(changed), snapshot=snapshot, baseline=baseline, proposal=proposal,
                             case=option["caseId"], build=option["evidence"]["target"].get("buildSha256"),
                             candidate=candidate, folder=folder, prior={_key(g) for g in _scoped(gaps)},
                             reports=reports or {})
-        _replace(path, new)
-        gov.require(gov.manifest(self.root) == candidate, "unexpected repair writes")
         return candidate
 
     def consider(self, gaps, evaluation=None, builds=None, reports=None, effects=None):
@@ -175,7 +147,7 @@ class Candidates:
         if repeated or remaining - p["prior"] or proposed in remaining - improved:
             return False
         gov.require(gov.manifest(self.root) == p["candidate"], "changed candidate before retention")
-        self.events.append(dict(decision="RETAIN", attempt=p["folder"].name, prior=gov.digest(p["baseline"]), candidate=gov.digest(p["candidate"]),
+        self.events.append(dict(decision="RETAIN", files=p["files"], attempt=p["folder"].name, prior=gov.digest(p["baseline"]), candidate=gov.digest(p["candidate"]),
                                 finding=p["proposal"]["finding"]))
         self.pending = None
         return True
@@ -184,16 +156,17 @@ class Candidates:
         p = self.pending
         if not p:
             return
-        name = p["file"]
         gov.require(gov.manifest(p["snapshot"]) == p["baseline"]
                     and gov.manifest(self.root) == p["candidate"], "cannot restore changed candidate")
-        file = gov.local(self.root, name)
-        gov.require(file.stat().st_nlink == 1, "linked repair target")
-        with (p["folder"] / "rejected-source").open("xb") as output:
-            output.write(file.read_bytes())
-        _replace(file, gov.local(p["snapshot"], name).read_bytes())
-        gov.require(gov.manifest(self.root) == p["baseline"], "candidate restoration failed")
-        self.events.append(dict(decision="RESTORED_REPLAY_REQUIRED", attempt=p["folder"].name, candidate=gov.digest(p["candidate"]),
+        for name in p["files"]:
+            dest = gov.local(p["folder"], "rejected-files/" + name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as output:
+                output.write(gov.local(self.root, name).read_bytes())
+        originals = {n:gov.local(p["snapshot"],n).read_bytes() if n in p["baseline"] else None for n in p["files"]}
+        candidate_set.publish(self.root, p["candidate"], originals, p["baseline"])
+        self.events.append(dict(decision="RESTORED_REPLAY_REQUIRED", attempt=p["folder"].name,
+                                files=p["files"], prior=gov.digest(p["baseline"]), candidate=gov.digest(p["candidate"]),
                                 restored=gov.digest(p["baseline"]), finding=p["proposal"]["finding"]))
         self.pending = None
 
@@ -220,24 +193,46 @@ def verify_delivery(root, record, result, policy, candidate):
     for number, event in zip(attempts, events):
         folder = f"attempt-{number:02d}"
         previous = f"attempt-{number-1:02d}"
-        gov.require(event["decision"] == "RETAIN" and event["attempt"] == folder, "wrong repair order")
+        gov.require(event["attempt"] == folder, "wrong repair order")
         options = read(previous + "/repair-plan.json")
         request = read(folder + "/proposal/request.json")
-        patch = read(folder + "/proposal/response.json")["patch"]
+        reply = read(folder + "/proposal/response.json")
         generated = read(folder + "/generate/request.json")
+        if request.get("provider") == "retained-pool":
+            origin = request["origin"]
+            gov.require(origin in {e["attempt"] for e in events if e["attempt"] < folder
+                                    and e["decision"] == "RESTORED_REPLAY_REQUIRED"}, "unbound candidate pool")
+            original = read(origin + "/proposal/response.json")["candidates"]
+            gov.require(all(any(gov.same(c,o) for o in original) for c in reply["candidates"]),
+                        "changed retained candidates")
+        patch = generated["proposal"]
+        gov.require(any(gov.same(patch, c) for c in reply.get("candidates", [reply.get("patch")])),
+                    "candidate missing from proposal pool")
         gov.require(gov.same(options, request["findings"]) and gov.same(patch, generated["proposal"])
                     and event["finding"] == patch["finding"], "changed proposal")
         issue = options[event["finding"]]
-        name = patch["file"]
         prior = gov.local(root, folder + "/prior-source")
         baseline = gov.manifest(prior)
         gov.require((last is None or last == baseline) and gov.digest(baseline) == event["prior"]
-                    and name in policy["proposalFiles"] and name in record["mapping"][issue["caseId"]]
-                    and baseline[name] == issue["files"][name] == patch["sha256"], "inconsistent repair baseline")
+                    and request["baseDigest"] == event["prior"], "inconsistent repair baseline")
         for file, stamp in baseline.items():
             gov.require(seals[folder + "/prior-source/" + file] == stamp, "unsealed prior candidate")
-        updated = _apply(gov.local(prior, name).read_bytes(), patch)
-        last = {**baseline, name: hashlib.sha256(updated).hexdigest()}
-        gov.require(gov.digest(last) == event["candidate"] and event["candidate"] in review["seen"],
+        changed, updated = candidate_set.compile_patch(prior, baseline, options, patch)
+        gov.require(sorted(changed) == event["files"] and set(changed) <= set(policy["proposalFiles"])
+                    and set(changed) <= set(record["mapping"][issue["caseId"]]) | set(
+                        policy.get("proposalCreates", {}).get(issue["caseId"], []))
+                    and changed.keys() - baseline.keys() <= set(policy.get("proposalCreates", {}).get(issue["caseId"], []))
+                    and gov.digest(updated) == event["candidate"] and event["candidate"] in review["seen"],
                     "unverified repair result")
+        if event["decision"] == "RETAIN":
+            last = updated
+        else:
+            replay = f"attempt-{number+1:02d}"
+            proof = read(replay + "/restore-replay.json")
+            gov.require(event["decision"] == "RESTORED_REPLAY_REQUIRED" and event["restored"] == event["prior"]
+                        and proof["candidate"] == event["prior"] and proof["from"] == folder,
+                        "missing recovery replay")
+            gov.require(read(replay + "/workflow-feedback.json")["request"]["context"]["candidate"]
+                        == event["prior"], "restored source not remeasured")
+            last = baseline
     gov.require(last is None or candidate == last, "delivery differs from repaired candidate")

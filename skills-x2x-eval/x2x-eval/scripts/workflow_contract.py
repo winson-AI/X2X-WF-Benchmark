@@ -94,12 +94,65 @@ def timing_rows(rules, source, target):
     return result
 
 
+ROLES = {"entry", "action", "state", "render", "effect"}
+
+
+def validate_probe(plan, steps):
+    require(isinstance(plan, dict) and set(plan) == {"source", "target", "maxOverheadMs"})
+    require(type(plan["maxOverheadMs"]) is int and plan["maxOverheadMs"] >= 0)
+    for side in ("source", "target"):
+        require(plan[side].keys() == steps.keys() and steps)
+        for name, chain in plan[side].items():
+            require(isinstance(chain, list) and len(chain) >= 2)
+            require(chain[0]["role"] == "action" and chain[-1]["role"] in {"effect", "state", "render"})
+            for site in chain:
+                require(set(site) == {"role", "file", "symbol", "line", "sha256"})
+                require(site["role"] in ROLES and _name(site["symbol"]) and _name(site["file"]))
+                require(type(site["line"]) is int and site["line"] > 0)
+                stamp(site["sha256"])
+
+
+def verify_probe(plan, side, trace, timings):
+    """Replay ordered application events. Calibration never adjusts the measured duration."""
+    require(set(trace) == {"side","caseId","verificationId","inputSha256","buildSha256","runId","unit","clock",
+                           "controlBuild","probeBuild","controlOutcome","probeOutcome","overheadMs","events"})
+    require(_name(trace["runId"]) and _name(trace["verificationId"]) and _name(trace["caseId"]))
+    stamp(trace["inputSha256"])
+    require(trace["probeBuild"] == trace["buildSha256"])
+    require(trace["side"] == side and trace["unit"] == "ms" and trace["clock"] == "monotonic")
+    require(trace["events"].keys() == plan[side].keys() == timings.keys())
+    require(stamp(trace["controlBuild"]) != stamp(trace["probeBuild"]))
+    require(stamp(trace["controlOutcome"]) == stamp(trace["probeOutcome"]))
+    calibration = trace["overheadMs"]
+    require(isinstance(calibration, list) and len(calibration) >= 3 and
+            all(type(v) is int and 0 <= v <= plan["maxOverheadMs"] for v in calibration))
+    ids = {v["triggerId"] for v in timings.values()}
+    for step, chain in plan[side].items():
+        events = trace["events"][step]
+        measurement = timings[step]
+        require(len(events) == len(chain) and "businessCompletedAt" in measurement)
+        parent = measurement["triggerId"]
+        previous = measurement["receivedAt"]
+        for site,event in zip(chain,events):
+            require(set(event) == {"site","id","parent","atMs"})
+            require(event["site"] == digest(site) and event["parent"] == parent)
+            require(_name(event["id"]) and event["id"] not in ids and event["id"] != measurement["triggerId"])
+            require(type(event["atMs"]) is int and event["atMs"] >= previous)
+            ids.add(event["id"])
+            previous, parent = event["atMs"], event["id"]
+        require(events[0]["atMs"] == measurement["receivedAt"] and previous == measurement["businessCompletedAt"])
+    return dict(verifiedSteps=sorted(timings), maxOverheadMs=max(calibration),
+                traceSha256=digest(trace), controlBuild=trace["controlBuild"], probeBuild=trace["probeBuild"])
+
+
 def _validate_signals(case):
     signals = case.get("signals", {})
-    require(isinstance(signals, dict) and set(signals) <= {"effects", "facts", "content", "timing", "capture"})
+    require(isinstance(signals, dict) and set(signals) <= {"effects", "facts", "content", "timing", "capture", "probe"})
     require(all(isinstance(v, dict) for v in signals.values()))
     require(case["basis"] == "paired" or not any(signals.values()))
     validate_timing(signals.get("timing", {}))
+    if signals.get("probe"):
+        validate_probe(signals["probe"], signals["timing"])
     if signals.get("capture"):
         require(set(signals["capture"]) == {"window"})
         stamp(signals["capture"]["window"])
@@ -193,7 +246,8 @@ def effect_issues(rules, source, target):
     findings = {}
     media = {item["channel"] for item in rules.get("content", {}).values()} & MEDIA
     for side in (source, target):
-        require(isinstance(side, dict) and set(side) <= {"effects", "facts", "media", "timing", "capture"})
+        require(isinstance(side, dict) and set(side) <= {"effects", "facts", "media", "timing", "capture", "probe"})
+        require(("probe" in side) == bool(rules.get("probe")))
         require(("capture" in side) == bool(rules.get("capture")))
         if "capture" in side:
             capture = side["capture"]
@@ -302,6 +356,15 @@ def evaluate(request):
                 steps[name]["phase"] = local[key]
         rows[cid] = dict(local=local, repairChannels=repairs, goals=goals, differences=differences, route=route,
                          status="PASS" if not route else "FAIL" if route == "IMPLEMENTATION" else "BLOCKED")
+        if rule["signals"].get("probe"):
+            traces = [signals[s]["probe"] for s in ("source", "target")]
+            require(all(t["caseId"] == cid for t in traces)
+                    and traces[0]["inputSha256"] == traces[1]["inputSha256"]
+                    and traces[0]["runId"] != traces[1]["runId"])
+            for s in ("source", "target"):
+                require("logic" in pair[s] and pair[s]["logic"] == signals[s]["probe"]["probeOutcome"])
+            rows[cid]["probe"] = {s:verify_probe(rule["signals"]["probe"],s,signals[s]["probe"],signals[s]["timing"])
+                                  for s in ("source","target")}
         if rule["signals"].get("capture"):
             capture = rows[cid]["captureTiming"] = {s: signals[s]["capture"] for s in ("source","target")}
             left, right = capture["source"], capture["target"]

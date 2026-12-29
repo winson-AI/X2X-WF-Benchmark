@@ -186,6 +186,8 @@ def project(spec, side, row, root, *, inline=False, viewport=None):
     if spec.get("liveExecution"):
         trace = gov.read(gov.artifact(root, row["executionReceipt"]))
         result["capture"] = timing_evidence.capture(trace["window"], trace["events"][-2]["atMs"])
+    if spec.get("applicationProbe"):
+        result["probe"] = row["applicationTrace"]
     if spec.get("responseTiming"):
         result["timing"] = row["timingEvidence"]["steps"]
     if media:
@@ -220,7 +222,7 @@ def obligations(spec):
         entry["binding"] = gov.digest(evidence)
         effects[rule["id"]] = entry
     capture = {"window": gov.digest(spec["liveExecution"])} if spec.get("liveExecution") else {}
-    return dict(content=content, effects=effects, capture=capture, timing=spec.get("responseTiming", {}),
+    return dict(content=content, effects=effects, probe=spec.get("applicationProbe", {}), capture=capture, timing=spec.get("responseTiming", {}),
                 facts={key: r["kind"] for key, r in content.items() if r["channel"] not in MEDIA_FILES})
 
 

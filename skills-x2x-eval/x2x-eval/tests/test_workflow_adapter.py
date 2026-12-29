@@ -192,3 +192,32 @@ class WorkflowAdapter(unittest.TestCase):
         self.assertNotIn("timing",row)
         self.pair["signals"]["target"]["capture"]["windowMs"]=505
         self.execute(self.request,False)
+
+    def test_application_probe_replays_causal_chain_and_separates_control(self):
+        import hashlib
+        stamp = "a"*64
+        start=dict(file="core",symbol="run",role="action",sha256=stamp,line=1)
+        end=dict(start,symbol="update",role="state",line=2)
+        digest=lambda v:hashlib.sha256(json.dumps(v,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        chain=dict(operation=[start,end])
+        self.rule["signals"]=dict(probe=dict(source=chain,target=chain,maxOverheadMs=5),
+                                   timing=dict(operation=dict(metric="businessResponseMs",mode="extra",limitMs=10)))
+        def signals(side):
+            trace=dict(runId=side,side=side,caseId="a",verificationId=side,inputSha256=stamp,clock="monotonic",unit="ms",
+                       controlBuild="b"*64,probeBuild="c"*64,buildSha256="c"*64,overheadMs=[1,2,3],
+                       probeOutcome=stamp,controlOutcome=stamp,events=dict(operation=[
+                          dict(id="handler",parent="fire",site=digest(start),atMs=10),
+                          dict(id="result",parent="handler",site=digest(end),atMs=50)]))
+            return dict(probe=trace,timing=dict(operation=dict(triggerId="fire",receivedAt=10,businessCompletedAt=50)))
+        self.pair["signals"]={s:signals(s) for s in ("source","target")}
+        out=self.execute(self.request)
+        self.assertTrue(out["accepted"])
+        self.assertEqual(out["rows"]["a"]["probe"]["source"]["maxOverheadMs"],3)
+        old=self.pair["signals"]["target"]["probe"]
+        for invalid in [dict(controlOutcome="f"*64),dict(overheadMs=[0,8,0]),dict(controlBuild="c"*64),
+                        dict(inputSha256="0"*64),dict(caseId="b"),dict(runId="source")]:
+            self.pair["signals"]["target"]["probe"]=dict(old,**invalid)
+            self.execute(self.request,False)
+        self.pair["signals"]["target"]["probe"]=old
+        old["events"]["operation"][1]["parent"]="skipped"
+        self.execute(self.request,False)

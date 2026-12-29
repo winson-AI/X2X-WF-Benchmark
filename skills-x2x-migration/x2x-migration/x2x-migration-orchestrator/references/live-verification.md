@@ -176,3 +176,51 @@ bounds 为剔除状态栏后内容坐标的起点、宽度和高度，右下不�
 返回 ok 和 patch。每个补丁一次只改一处。finding 取自本轮 findings 的键。file 和 sha256 须与该任务允许的文件及当前摘要一致。before 为唯一匹配的源码原文，after 为替换文本，reason 解释修改依据。无法可靠定位时返回 ok 为 true 且不提交 patch，控制器停止并要求重新规划。
 
 控制器校验写入范围及候选身份，保留修改前快照，重新构建并完整回放。优先看 candidateReview 与评估记录。仅有检查点耗时差时先复核测量环境。引入新失败、选中问题未解决且无已确认改善、复用构建或验收中断时，恢复可核对的上一候选并标记 RESTORED_REPLAY_REQUIRED。恢复只证明文件内容一致，下一次正式验收仍须重新执行。未通过的候选不得交付。
+
+## 源端绘制与应用事件
+
+将入口、动作、状态、绘制和副作用分别定位。源端用例的 anchor 只证明入口，不能用来代替发生变化的函数。来源绑定 motionBindings 的每个节点可追加 site，包含相对源码路径 file、完整文件 sha256、从 1 开始的 line、symbol 和 role（render、state 或 effect）。预检在已声明的源码范围内核对符号与摘要。
+
+可在源端 executionReceipt 附加 motionTrace 文件引用。原件绑定 caseId、side、verificationId、runId、inputSha256、buildSha256 和 clock 为 execution-ms。events 逐项给出 id、node、可选 itemKey、实例 instance、site 的规范 JSON 摘要、atMs、frame 路径及 imageSha256。控制器以真实像素重新核验事件后的局部变化。归属有四种结论。
+
+| 等级 | 证据边界 |
+|---|---|
+| UNRESOLVED | 节点无法唯一匹配或不可观察 |
+| CANDIDATE | 几何或先验匹配，尚未证明执行 |
+| CORROBORATED | 同一实例和源码位置在至少两段不同的真实变化帧之间有执行事件 |
+| VERIFIED | 另有已批准、同条件的开启、关闭、恢复三组受控实验，关闭后区域稳定，恢复后再次变化 |
+
+受控实验须在 motionBindings 对应条目中声明 intervention。motionTrace.controls 按节点 ID 引用独立文件，绑定 source 侧、设备、构建、输入、用例、baseRun、site 摘要、节点 node、itemKey 和 intervention。runs 必须分别有独立 runId，phase 依次为 on、off、on。各组至少三帧，frames 逐帧记录 atMs、tree 和 image 原件引用，采样间隔相同。仅在受信任的适配器确实切换了指定因素时采用。任何等级都不能自动屏蔽区域、放宽阈值或覆盖原生失败。
+
+## 应用内部探针契约
+
+有应用探针时，在 responseTiming 之外声明 applicationProbe。maxOverheadMs 为预先批准的探针开销上限。source 和 target 按同一逻辑步骤分别声明有序的源码位置数组。每个位置包含 file、line、symbol、sha256 及 role。动作起点为 action，末端为 state、effect 或 render，中间可记录入口、跨线程交接和状态。无界面的调用使用 operation。两端路径、符号和语言可不同。预检和实际执行时重新核对原始源码，源文件变化后应重新审查绑定。
+
+采集器从 collection.probeSites 获取本端计划。宿主使用隔离构建和已授权的插桩机制，保留原始构建及其功能对照，结束后移除临时探针。applicationTrace 与 timingEvidence 共享执行身份，包含原版与探针版构建摘要 controlBuild、probeBuild、原版及探针版实际 logic 结果摘要 controlOutcome、probeOutcome、至少三次 overheadMs 及每步 events。首事件 parent 等于 triggerId，后续 parent 指向上一事件的唯一 id。每项 site 为冻结位置摘要，atMs 为应用内单调毫秒。首尾时刻须与 receivedAt、businessCompletedAt 相符。时间倒序、错用执行身份、构建相同、结果改变或校准超限均不可通过。
+
+先核实两端业务边界是否可比。探针写日志的开销不能代表完整插桩扰动，不可将其从原检查点指标中扣除。原始画面与性能验收仍需使用规定的构建。探针事件按实际运行收集，不上传原始业务载荷或账号信息。
+
+## 多文件候选与策略搜索
+
+保留单处 patch 返回方式。宿主也可返回 candidates 数组（最多 16 个）。每项必须针对当前 findings 的一个键，使用请求中的 baseDigest，并给出 reason 和 changes。每个变更只声明一次文件。示意结构如下。
+
+```json
+{
+  "ok": true,
+  "candidates": [{
+    "finding": "当前失败项键",
+    "baseDigest": "本轮完整源码摘要",
+    "reason": "根据源端状态逻辑与布局调整关联实现",
+    "changes": [
+      {"file":"view","sha256":"当前文件摘要","edits":[{"before":"原片段","after":"新片段"}]},
+      {"file":"model","sha256":"当前文件摘要","edits":[{"start":0,"end":3,"before":"old","after":"new"}]}
+    ]
+  }]
+}
+```
+
+start 和 end 是原始 UTF-8 字节位置，左闭右开。省略位置时要求原文唯一。区间不可重叠，所有编辑基于同一个原文件。所有文件必须在 proposalFiles 和本次失败任务授权范围内。可用 policy.proposalLinks 显式关联额外的已映射生产文件，每项指定 caseId、file、symbol。新增文件还需在 policy.proposalCreates 按用例声明精确路径，使用 sha256 为 null 和 create 文本，不能覆盖已有文件。语言或 AST 适配器应先把编辑投影到这些可复核区间。
+
+先过滤无效方案及已试内容，再按影响范围、文件数、变更后文件规模和内容身份确定执行顺序。候选在私有目录中完整构造，全部校验成功才切换；失败则整体恢复。候选集内仍有替代项且剩余轮次足够时，先重建、复验恢复的版本，重新核对授权及基准后再尝试其余候选。出现基准漂移、独立评审阻塞或预算不足时停止。交付时离线重放候选和恢复证据。排序只决定试验顺序，不能用成本抵消验收失败。
+
+可在单次提案模式的 policy.searchBudget 中设置正整数上限 candidates、builds、deployments、sourceSamples、targetSamples、wallSeconds。与原有 maxAttempts、单次命令超时和无进展判定共同约束。恢复回放同样计费，已验证的前序运行继承消耗。时间预算在调度边界核验，进行中的命令仍受原超时限制。分片继续通过工作包和原有实现者执行，不会绕过文件所有权及终审。

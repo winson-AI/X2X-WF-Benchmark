@@ -1,9 +1,13 @@
 """Project clock-local durations. Capture overhead is diagnostic, never a business timestamp."""
 import governance as gov
+import application_probe
 import workflow_contract as contract
 
 
 def validate(spec):
+    if "applicationProbe" in spec:
+        contract.validate_probe(spec["applicationProbe"], spec.get("responseTiming", {}))
+        gov.require("logic" in spec.get("channels", []), "probe needs a business outcome")
     if "responseTiming" not in spec:
         return
     rules = spec["responseTiming"]
@@ -40,6 +44,7 @@ def verify(spec, side, row, ctx, run):
         dispatch = event.get("dispatchAt", event["receivedAt"])
         gov.require(dispatch >= last, "out-of-order timing steps")
         last = event["receivedAt"]
+    application_probe.verify(spec,side,row,ctx,run)
 
 
 def capture(window, start):

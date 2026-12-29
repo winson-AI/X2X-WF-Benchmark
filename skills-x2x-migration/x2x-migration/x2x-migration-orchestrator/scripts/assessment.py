@@ -610,7 +610,7 @@ def locked_slices(context):
         for pid, item in state.get("workflowFeedback", {}).items():
             paths[pid] = {k: v for k, v in item.items() if k != "receipts"}
             effects = [r["reply"]["result"]["rows"][pid].get("effects", {}) for r in item.get("receipts", [])]
-            timing = [{k: row[k] for k in ("timing", "captureTiming", "captureComparison") if k in row}
+            timing = [{k: row[k] for k in ("timing", "captureTiming", "captureComparison", "probe") if k in row}
                       for receipt in item.get("receipts", []) for row in [receipt["reply"]["result"]["rows"][pid]]]
             if any(timing):
                 paths[pid]["timingSamples"] = timing
@@ -681,7 +681,7 @@ def markdown(report):
                     lines.append(f"  - 目标减源端窗口差 {trace['windowDeltaMs']} ms，"
                                  f"图树观测时差累计差 {trace['skewSumDeltaMs']} ms。"
                                  + ("业务耗时单独核验。" if trace["businessMeasured"] else "业务响应耗时未独立测量。"))
-                for key in ("timing", "captureTiming", "timingSamples"):
+                for key in ("timing", "captureTiming", "timingSamples", "probe"):
                     if row.get(key):
                         lines.append(f"  - {key}（毫秒） {show(row[key])}")
                 samples = row.get("effectSamples", [row.get("effects", {})])
