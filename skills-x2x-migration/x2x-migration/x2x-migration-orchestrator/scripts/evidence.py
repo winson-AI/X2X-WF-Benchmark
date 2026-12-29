@@ -93,13 +93,13 @@ def validate(spec, *, single=False):
 
 
 def enhanced(spec):
-    return any(key in spec for key in ("responseTiming", "interactionCoverage", "behaviorEvidence", "fieldChecks",
+    return bool(state_effects.control_tasks(spec)) or any(key in spec for key in ("responseTiming", "interactionCoverage", "behaviorEvidence", "fieldChecks",
                                        "actionChecks", "observationSources", "plannedCaseId",
                                        "runtimeSession", "visualChecks", "layoutChecks"))
 
 
 def requires_build(spec, side):
-    return (any(k in spec for k in ("responseTiming", "behaviorEvidence", "fieldChecks", "actionChecks",
+    return bool(state_effects.control_tasks(spec)) or (any(k in spec for k in ("responseTiming", "behaviorEvidence", "fieldChecks", "actionChecks",
                                     "runtimeSession", "visualChecks", "layoutChecks"))
             or side in spec.get("buildGroups", {}) or side in spec.get("observationSources", {}))
 
@@ -199,7 +199,11 @@ def request(spec, side=None, *, snapshot_before=False):
     result = dict(caseId=spec["id"], inputSha256=gov.digest(spec["input"]),
                   tree="tree" in media_channels(spec), **behavior_evidence.request(rule))
     result.update(fidelity_checks.request(spec))
+    if side == "source" and state_effects.control_tasks(spec):
+        result["valueControls"] = state_effects.control_tasks(spec)
     if "applicationProbe" in spec:
+        if "sampling" in spec["applicationProbe"]:
+            result["probeSampling"] = dict(spec["applicationProbe"]["sampling"])
         result["probeSites"] = (spec["applicationProbe"][side] if side else
                                 {s:spec["applicationProbe"][s] for s in ("source","target")})
     if "responseTiming" in spec:
@@ -208,6 +212,9 @@ def request(spec, side=None, *, snapshot_before=False):
         if "liveExecution" in spec:
             result["liveExecution"] = live_capture.request(spec, side)
             if side == "source" and spec.get("motionBindings"):
+                controls = {k:v["intervention"] for k,v in spec["motionBindings"].items() if "intervention" in v}
+                if controls:
+                    result["motionInterventions"] = controls
                 result["motionSites"] = {k: v["site"] for k,v in spec["motionBindings"].items() if "site" in v}
         result["executionDevice"] = spec["executionChecks"][side] if side else spec["executionChecks"]
     if rules := spec.get("layoutChecks", {}).get("collections"):
@@ -484,7 +491,14 @@ def prepare_observation(root, spec, side, row, used, *, folder=None, ctx=None, d
                 dispatches[spec["id"]] = step
             else:
                 gov.require(dispatches.get(spec["id"]) == step, "incomparable actions: business trigger step")
+    state_effects.verify_controls(spec, side, row, ctx, run)
     timing_evidence.verify(spec, side, row, ctx, run)
+    for control in row.get("valueControls", {}).values():
+        for trial in control["runs"]:
+            claim_run(trial["runId"], used)
+    if "sampling" in spec.get("applicationProbe", {}):
+        for extra in row["applicationTrace"]["samples"]:
+            claim_run(extra["trace"]["runId"], used)
     execution_receipt.verify(folder if inline else root, spec, side, row, ctx, run, inline,
                              lambda path: claim_media(root, path, used))
     return row, ctx, run

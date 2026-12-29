@@ -145,11 +145,16 @@ def compare(plan, baseline, observed, gaps, attempt, sample, count, candidate, r
         native = {g["channel"] for g in gaps if g["id"] == cid}
         if row["route"] and not any(g["id"] == cid for g in gaps):
             raise ValueError("incomplete or conflicting x2x-eval measurements: " + cid)
+        if row["route"] == "SOURCE" and "source-review" in row["local"].values():
+            gov.require(not row["repairChannels"] and differences[cid] == set(row["differences"])
+                        and native == set(pairs[cid]["failedChecks"]) | set(row["local"]) | differences[cid],
+                        "unreconciled source review")
+            continue
         gov.require(differences[cid] == set(row["differences"]) and native == set(row["repairChannels"]), "x2x-eval/native mismatch: " + cid)
     # Resolve the scoped repair request back to trusted local evidence, never provider-supplied paths.
     decisions = receipt["reply"]["result"]["rows"]
     repairs = [dict(g, route=decisions[g["id"]]["route"]) for g in gaps
-               if g["channel"] in decisions[g["id"]]["repairChannels"]]
+               if decisions[g["id"]]["route"] == "SOURCE" or g["channel"] in decisions[g["id"]]["repairChannels"]]
     gov.require(len(repairs) == len(gaps), "incomplete x2x-eval repair coverage")
     return receipt, repairs
 

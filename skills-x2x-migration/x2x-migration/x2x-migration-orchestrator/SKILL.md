@@ -88,6 +88,10 @@ flowchart TD
 
 按[运行与采集契约](references/runtime.md)区分宿主实测与控制器校验。遇到[审计退回](references/audit-findings.md)逐项复测和复审。用[联合评估](references/assessment.md)读取当前证据、覆盖边界和后续建议。
 
+### 运行状态与可逆实验
+
+依据源端观测冻结 runtimeState 和 applicationProbe.sampling。先检查焦点、遮挡、实验恢复与重复样本可信度，证据充分后才允许 strategySearch 选择下一种修复策略。保留原始对照及恢复重测记录，详见 [真实执行](references/live-verification.md)。
+
 ## Routing and authorization
 
 1. Locate [x2x.py](scripts/x2x.py) relative to the installed SKILL.md. Run route with the selected profile. Resolve languages, frameworks, environments and topics from both endpoints, project markers and cases. Use [installed paths](references/skill-routing.md) instead of inferring a repository root.

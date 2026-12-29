@@ -661,6 +661,8 @@ def markdown(report):
             lines.append("- 采集窗口（毫秒） " + show(window["captureTiming"]))
     if candidates := report["engineering"].get("candidateReview"):
         lines += ["## 源码候选复核", "", show(candidates["events"]), ""]
+        if candidates.get("review"):
+            lines += ["### 退回父候选后的独立复测", "", show(candidates["review"]), ""]
     if drift := report["engineering"].get("sourceDrift"):
         lines += ["## 源端复采差异", ""]
         for cid, reasons in drift.items():

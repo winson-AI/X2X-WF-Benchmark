@@ -85,12 +85,39 @@ def timing_rows(rules, source, target):
         ids = [event["triggerId"] for event in side.get("timing", {}).values()]
         require(len(ids) == len(set(ids)))
     result = {}
+    samples = []
+    if "sampling" in rules.get("probe", {}) and source is not target:
+        runs = set()
+        for side, signals in (("source",source), ("target",target)):
+            trace = signals["probe"]
+            samples.append(probe_series(rules["probe"], side, trace, signals["timing"]))
+            ids = {trace["runId"]} | {v["trace"]["runId"] for v in trace["samples"]}
+            require(runs.isdisjoint(ids))
+            runs.update(ids)
     for name, rule in timings.items():
         ends = [durations(side["timing"][name], rule) for side in (source, target)]
         a,b = [v[rule["metric"]] for v in ends]
         delta = abs(b-a) if rule["mode"] == "absolute" else max(0,b-a)
         result[name] = dict(rule, source=ends[0], target=ends[1], signedDeltaMs=b-a, value=delta,
                             status="PASS" if delta <= rule["limitMs"] else "FAIL")
+        if samples:
+            left, right = [series[name] for series in samples]
+            delta = [abs(y-x) if rule["mode"] == "absolute" else max(0,y-x) for x,y in zip(left,right)]
+            index = delta.index(max(delta))
+            # Every diagnostic attached to the verdict must describe the same pair.
+            measured = []
+            for signals in (source, target):
+                trace = signals["probe"]
+                steps = signals["timing"] if not index else trace["samples"][
+                    rules["probe"]["sampling"]["warmup"] + index - 1]["timing"]
+                measured.append(durations(steps[name], rule))
+            result[name].update(sourceSeries=distribution(left), targetSeries=distribution(right),
+                                source=measured[0], target=measured[1], worstPair=index+1,
+                                signedDeltaMs=right[index]-left[index], primaryDeltaMs=delta[0],
+                                pairedDeltaMs=delta, value=delta[index],
+                                sourceReview=any(x-y > rule["limitMs"] for x,y in zip(left,right))
+                                             and rule["mode"] == "absolute",
+                                status="PASS" if delta[index] <= rule["limitMs"] else "FAIL")
     return result
 
 
@@ -98,7 +125,14 @@ ROLES = {"entry", "action", "state", "render", "effect"}
 
 
 def validate_probe(plan, steps):
-    require(isinstance(plan, dict) and set(plan) == {"source", "target", "maxOverheadMs"})
+    require(isinstance(plan, dict) and set(plan) - {"sampling"} == {"source", "target", "maxOverheadMs"})
+    if "sampling" in plan:
+        policy = plan["sampling"]
+        require(isinstance(policy, dict) and set(policy) == {"count","warmup","mode"})
+        require(type(policy["count"]) is int and 2 <= policy["count"] <= 128)
+        require(type(policy["warmup"]) is int and 0 <= policy["warmup"] <= 16)
+        require(policy["mode"] in ("cold", "warm", "steady"))
+        require(all(v["metric"] == "businessResponseMs" for v in steps.values()))
     require(type(plan["maxOverheadMs"]) is int and plan["maxOverheadMs"] >= 0)
     for side in ("source", "target"):
         require(plan[side].keys() == steps.keys() and steps)
@@ -112,8 +146,67 @@ def validate_probe(plan, steps):
                 stamp(site["sha256"])
 
 
+def distribution(values):
+    from statistics import median
+    middle = median(values)
+    result = dict(count=len(values), medianMs=middle, maxMs=max(values),
+                  madMs=median(abs(x-middle) for x in values))
+    if len(values) >= 20:
+        result["p95Ms"] = sorted(values)[(95*len(values)-1)//100]
+    return result
+
+
+def probe_series(plan, side, trace, steps):
+    """The primary measurement remains mandatory. Never trim an outlier or pool runs across builds."""
+    policy = plan["sampling"]
+    extra = trace.get("samples")
+    require(isinstance(extra, list) and len(extra) == policy["warmup"] + policy["count"] - 1)
+    primary = {k:v for k,v in trace.items() if k != "samples"}
+    ordered = any(isinstance(v,dict) and "ordinal" in v for v in extra)
+    main = dict(trace=primary, timing=steps)
+    if ordered:
+        main["ordinal"] = policy["warmup"]
+    records = extra[:policy["warmup"]] + [main] + extra[policy["warmup"]:]
+    identifiers, triggers, verifications = set(), set(), set()
+    fixed = ("caseId","inputSha256","buildSha256","controlBuild","controlOutcome","probeOutcome")
+    values = {name:[] for name in steps}
+    for i, entry in enumerate(records):
+        require(isinstance(entry, dict) and entry.keys() == main.keys())
+        if ordered:
+            require(type(entry["ordinal"]) is int and entry["ordinal"] == i)
+        obs, timing = entry["trace"], entry["timing"]
+        require(all(obs[k] == primary[k] for k in fixed) and timing.keys() == steps.keys())
+        _verify_events(plan, side, obs, timing)
+        require(all(_name(event["triggerId"]) for event in timing.values()))
+        require(obs["runId"] not in identifiers)
+        identifiers.add(obs["runId"])
+        require(obs["verificationId"] not in verifications)
+        verifications.add(obs["verificationId"])
+        for name,event in timing.items():
+            require(_name(event["triggerId"]) and event["triggerId"] not in triggers)
+            triggers.add(event["triggerId"])
+            ms = durations(event, {"metric":"businessResponseMs"})["businessResponseMs"]
+            if i >= policy["warmup"]:
+                values[name].append(ms)
+    return values
+
+
 def verify_probe(plan, side, trace, timings):
+    if "sampling" not in plan:
+        return _verify_events(plan, side, trace, timings)
+    values = probe_series(plan, side, trace, timings)
+    result = _verify_events(plan, side, {k:v for k,v in trace.items() if k != "samples"}, timings)
+    result["maxOverheadMs"] = max([result["maxOverheadMs"]] + [
+        max(entry["trace"]["overheadMs"]) for entry in trace["samples"]])
+    result.update(traceSha256=digest(trace), statistics={k:distribution(v) for k,v in values.items()})
+    return result
+
+
+def _verify_events(plan, side, trace, timings):
     """Replay ordered application events. Calibration never adjusts the measured duration."""
+    if "sampling" in plan:
+        require(trace.get("mode") == plan["sampling"]["mode"])
+        trace = {k:v for k,v in trace.items() if k != "mode"}
     require(set(trace) == {"side","caseId","verificationId","inputSha256","buildSha256","runId","unit","clock",
                            "controlBuild","probeBuild","controlOutcome","probeOutcome","overheadMs","events"})
     require(_name(trace["runId"]) and _name(trace["verificationId"]) and _name(trace["caseId"]))
@@ -280,7 +373,7 @@ def effect_issues(rules, source, target):
             findings["dynamic:" + name] = "business"
     for name, result in timing_rows(rules, source, target).items():
         if result["status"] == "FAIL":
-            findings["timing:" + name] = "response"
+            findings["timing:" + name] = "source-review" if result.get("sourceReview") else "response"
     return findings
 
 
@@ -338,6 +431,8 @@ def evaluate(request):
                 # Equivalence belongs to native verification, never to equality of raw files.
                 require(channel in verified or "targetMedia" in verified or "visualChecks" in verified)
         checks.extend(local)
+        if "source-review" in local.values() and route in (None, "IMPLEMENTATION"):
+            route = "SOURCE"
         if differences or checks:
             route = route or "IMPLEMENTATION"
         repairs = sorted(set(differences + checks))
@@ -357,6 +452,7 @@ def evaluate(request):
         rows[cid] = dict(local=local, repairChannels=repairs, goals=goals, differences=differences, route=route,
                          status="PASS" if not route else "FAIL" if route == "IMPLEMENTATION" else "BLOCKED")
         if rule["signals"].get("probe"):
+            require(signals["source"] is not signals["target"])
             traces = [signals[s]["probe"] for s in ("source", "target")]
             require(all(t["caseId"] == cid for t in traces)
                     and traces[0]["inputSha256"] == traces[1]["inputSha256"]

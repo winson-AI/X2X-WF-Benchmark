@@ -34,7 +34,7 @@ function main([command, ...args]) {
   const engine = join(root,'x2x-migration-orchestrator/scripts')
   const evalScripts = join(skills.at(-1),'scripts')
   for (const file of [join(engine,'x2x.py'),join(engine,'migration_loop.py'),join(engine,'workflow_evaluation.py'),
-                      join(engine,'candidate_set.py'),join(engine,'application_probe.py'),join(skills.at(-2),'scripts/probe_session.py'),
+                      join(engine,'runtime_readiness.py'),join(engine,'candidate_set.py'),join(engine,'application_probe.py'),join(skills.at(-2),'scripts/probe_session.py'),
                       join(engine,'motion_attribution.py'),join(engine,'candidate_repair.py'),join(engine,'timing_evidence.py'),
                       join(root,'x2x-knowledge-manager/knowledge/index.json'),join(evalScripts,'evaluation_adapter.py'),
                       join(skills.at(-2),'scripts/capture.py')])

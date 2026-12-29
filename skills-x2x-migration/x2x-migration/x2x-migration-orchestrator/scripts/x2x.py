@@ -234,6 +234,11 @@ def read_profile(config, *, exploring=False):
     need(set(cfg["plugins"]) <= known, "unknown plugin role")
     stability.policy(cfg)
     policy = cfg.get("policy", {})
+    if "strategySearch" in policy:
+        names = policy["strategySearch"]
+        need("propose" in cfg["plugins"] and isinstance(names,list) and 1 <= len(names) <= 16
+             and all(isinstance(n,str) and n and n.strip()==n for n in names)
+             and len(set(names)) == len(names), "invalid strategy search")
     if "searchBudget" in policy:
         need("propose" in cfg["plugins"], "search budget requires proposal provider")
         candidate_set.Budget(policy)
@@ -512,6 +517,8 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
                               for it in cfg["inputs"] + cfg.get("knowledge", [])])
     frozen, receipts = {}, {}
     proposals = not exploring and "propose" in cfg["plugins"]
+    strategies = cfg.get("policy", {}).get("strategySearch", [])
+    inherited_search = cfg.get("_iteration", {}).get("strategyHistory", []) if strategies else []
     candidates = candidate_repair.Candidates(out / "target", cfg.get("_iteration", {}).get("candidateHistory", []))
     spec = None
     tracker = Coverage(cases, coverage)
@@ -525,6 +532,7 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
     captures_by_case = {}
     signals, effect_history, effect_round = {}, dict(cfg.get("_iteration", {}).get("effectHistory", {})), {}
     workflow_samples = []
+    terminal_review = None
     evaluation_round = None
     external_samples = []
     evaluation_previous = cfg.get("_iteration", {}).get("evaluationHistory")
@@ -637,6 +645,10 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
                     result.update(status="BLOCKED", route="REVIEW", reason=str(exc))
                     status = "BLOCKED"
             result["candidateReview"] = dict(events=candidates.events, seen=sorted(candidates.seen), spent=budget.report())
+            if terminal_review:
+                result["candidateReview"]["review"] = terminal_review
+            if strategies:
+                result["candidateReview"]["strategyHistory"] = inherited_search + candidates.events
         if required:
             result["requiredEvaluation"] = dict(skill="x2x-eval", plan=gov.digest(required),
                                                 samples=len(workflow_samples), attempt=attempt,
@@ -767,7 +779,9 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
         nonlocal active_case, active_side
         collected.clear()
         if proposals:
-            budget.check(side+"Samples")
+            extra_runs = sum(sample_policy["count"] + sample_policy["warmup"] - 1 for case in cases
+                             if (sample_policy := case.get("applicationProbe", {}).get("sampling")))
+            budget.check(side+"Samples", 1 + extra_runs)
         for case in cases:
             for sites in case.get("applicationProbe", {}).get(side, {}).values():
                 for site in sites:
@@ -1203,12 +1217,15 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
             elif proposals and attempt > 1:
                 unchanged()
                 need(manifest(trees["target"]) == after, "changed repair inputs")
+                search = candidate_set.search_context(strategies, inherited_search + candidates.events,
+                                                      gov.digest(after), options) if strategies else None
+                extra = {"strategySearch":search} if search else {}
                 if candidates.alternatives:
                     # Replay has re-established the parent. Revalidate every remaining
                     # proposal against today's eligible findings and unchanged files.
                     reply = dict(candidates=candidates.alternatives)
                     save_evidence(folder / "proposal/request.json", dict(provider="retained-pool",
-                                  origin=candidates.origin, baseDigest=gov.digest(after), findings=options))
+                                  origin=candidates.origin, baseDigest=gov.digest(after), findings=options, **extra))
                     save_evidence(folder / "proposal/response.json", reply)
                 else:
                     candidates.origin = folder.name
@@ -1217,12 +1234,12 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
                     need(manifest(staging) == after, "changed proposal copy")
                     reply = hook("propose", folder / "proposal", target=str(staging), attempt=attempt,
                                  findings=options, repairTasks=repair_tasks, diagnosis=diagnosis,
-                                 baseDigest=gov.digest(after), triedCandidates=sorted(candidates.seen))
+                                 baseDigest=gov.digest(after), triedCandidates=sorted(candidates.seen), **extra)
                     unchanged()
                     need(manifest(staging) == after, "provider must return a proposal without edits")
                 if not reply.get("patch") and not reply.get("candidates"):
                     return finish("NEEDS_REPLAN", attempts=attempt-1, gaps=gaps, reason="no verified repair proposal")
-                pool = candidate_set.select(trees["target"], after, options, reply, candidates.seen)
+                pool = candidate_set.select(trees["target"], after, options, reply, candidates.seen, search)
                 if not pool:
                     return finish("NEEDS_REPLAN", attempts=attempt-1, gaps=gaps, reason="no untried candidate")
                 candidates.alternatives = pool[1:]
@@ -1490,6 +1507,18 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
             # All cases were rerun against the same frozen inputs. A different input
             # returns BLOCKED above, before it can retire any outstanding sample.
             comparison_round, repair_tasks = record_defects(folder, gaps, target, links)
+            if terminal_review:
+                # A restored workspace is not delivery evidence. Never let its results retire
+                # the rejected candidate's mandatory review or trigger another proposal.
+                unchanged()
+                scenario_rounds.append(comparison_round)
+                need(gov.digest(after) == terminal_review["restored"], "changed replay parent")
+                terminal_review.update(replayAttempt=attempt, replaySamples=len(workflow_samples),
+                                       replayCandidate=gov.digest(after))
+                return finish("BLOCKED", attempts=attempt, route="REVIEW",
+                              reason="restored parent replayed; rejected candidate still requires review",
+                              issues=terminal_review["issues"] + (evaluation_round or {}).get("issues", []),
+                              gaps=gaps)
             if any(r["decision"] in state_effects.REVIEW for r in effect_round.values()):
                 scenario_rounds.append(comparison_round)
                 return finish("NEEDS_REPLAN", attempts=attempt, gaps=gaps, effectDecisions=effect_round)
@@ -1499,6 +1528,19 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
                 save_evidence(folder / "metric-feedback.json", feedback)
             if evaluation_round and evaluation_round["route"] not in (None, "IMPLEMENTATION"):
                 unchanged()
+                outcome = candidate_repair.review_replay(
+                    evaluation_round, gaps, len(workflow_samples), repeats,
+                    recovery.get("remaining", cfg["maxAttempts"]) - attempt)
+                if strategies and candidates.pending and outcome:
+                    candidates.pending["outcome"] = outcome
+                    candidates.restore()
+                    mapping = prior_mapping
+                    terminal_review = dict(rejectedAttempt=attempt, outcome=outcome,
+                                           issues=evaluation_round["issues"], trend=evaluation_round["trend"],
+                                           restored=candidates.events[-1]["prior"])
+                    candidates.replay = dict(candidate=terminal_review["restored"], **{"from":folder.name})
+                    scenario_rounds.append(comparison_round)
+                    continue
                 return finish("BLOCKED", attempts=attempt, route=evaluation_round["route"],
                               reason="required evaluation needs evidence or review",
                               issues=evaluation_round["issues"], gaps=gaps)
@@ -1545,9 +1587,12 @@ def run_pipeline(config, out, cfg, cases, pinned, mode, *, exploring=False, budg
                 budget.check()
             if proposals and gaps and not candidates.consider(gaps, evaluation_round, builds, goal_reports, effect_round):
                 scenario_rounds.append(comparison_round)
-                if (candidates.alternatives and attempt+2 <= recovery.get("remaining", cfg["maxAttempts"])
+                if ((candidates.alternatives or strategies and candidates.pending.get("outcome") != "unverified") and attempt+2 <= recovery.get("remaining", cfg["maxAttempts"])
                         and all(g["route"] == "IMPLEMENTATION" for g in gaps)):
                     candidates.restore()
+                    if strategies:
+                        # Replan from the observed failure and remeasured parent; stale alternatives cannot drive a new edit.
+                        candidates.alternatives = []
                     mapping = prior_mapping
                     candidates.replay = dict(candidate=candidates.events[-1]["prior"], **{"from": folder.name})
                     continue

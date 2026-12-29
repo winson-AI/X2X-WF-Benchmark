@@ -119,6 +119,17 @@ class Candidates:
                             reports=reports or {})
         return candidate
 
+    def _decision(self, p, status):
+        event = dict(decision=status, files=p["files"], attempt=p["folder"].name,
+                     prior=gov.digest(p["baseline"]), candidate=gov.digest(p["candidate"]),
+                     finding=p["proposal"]["finding"])
+        if "strategy" in p["proposal"]:
+            event.update(strategy=p["proposal"]["strategy"], outcome=p.get("outcome", "unverified"))
+        if status != "RETAIN":
+            event["restored"] = event["prior"]
+        self.events.append(event)
+        self.pending = None
+
     def consider(self, gaps, evaluation=None, builds=None, reports=None, effects=None):
         if not self.pending:
             return True
@@ -140,16 +151,22 @@ class Candidates:
                 a,b = metric_policy.reading(old),metric_policy.reading(new)
                 if a is not None and b is not None and metric_policy.sufficient_gain(old, metric_policy.progress(old,a,b)):
                     improved.add(_key(gap))
+        p["outcome"] = "regression"
         if _regressed(p["reports"], reports or {}):
             return False
         built = (builds or {}).get((p["case"], "target"))
         repeated = p["build"] and (not built or built == p["build"])
-        if repeated or remaining - p["prior"] or proposed in remaining - improved:
+        if repeated:
+            p["outcome"] = "unverified"
+            return False
+        if remaining - p["prior"]:
+            return False
+        if proposed in remaining - improved:
+            p["outcome"] = "stalled"
             return False
         gov.require(gov.manifest(self.root) == p["candidate"], "changed candidate before retention")
-        self.events.append(dict(decision="RETAIN", files=p["files"], attempt=p["folder"].name, prior=gov.digest(p["baseline"]), candidate=gov.digest(p["candidate"]),
-                                finding=p["proposal"]["finding"]))
-        self.pending = None
+        p["outcome"] = "improved" if proposed in remaining else "resolved"
+        self._decision(p, "RETAIN")
         return True
 
     def restore(self):
@@ -165,10 +182,7 @@ class Candidates:
                 output.write(gov.local(self.root, name).read_bytes())
         originals = {n:gov.local(p["snapshot"],n).read_bytes() if n in p["baseline"] else None for n in p["files"]}
         candidate_set.publish(self.root, p["candidate"], originals, p["baseline"])
-        self.events.append(dict(decision="RESTORED_REPLAY_REQUIRED", attempt=p["folder"].name,
-                                files=p["files"], prior=gov.digest(p["baseline"]), candidate=gov.digest(p["candidate"]),
-                                restored=gov.digest(p["baseline"]), finding=p["proposal"]["finding"]))
-        self.pending = None
+        self._decision(p, "RESTORED_REPLAY_REQUIRED")
 
 
 def verify_delivery(root, record, result, policy, candidate):
@@ -187,6 +201,11 @@ def verify_delivery(root, record, result, policy, candidate):
 
     last = None
     events = review["events"]
+    prior_search = []
+    if policy.get("strategySearch"):
+        if "iteration.json" in seals:
+            prior_search = read("iteration.json").get("strategyHistory", [])
+        gov.require(gov.same(review["strategyHistory"], prior_search + events), "incomplete strategy history")
     attempts = [n for n in range(2, result["attempts"]+1)
                 if f"attempt-{n:02d}/proposal/response.json" in seals]
     gov.require(len(events) == len(attempts), "incomplete repair chain")
@@ -206,6 +225,15 @@ def verify_delivery(root, record, result, policy, candidate):
             gov.require(all(any(gov.same(c,o) for o in original) for c in reply["candidates"]),
                         "changed retained candidates")
         patch = generated["proposal"]
+        if policy.get("strategySearch"):
+            search = request["strategySearch"]
+            gov.require(gov.same(search, candidate_set.search_context(policy["strategySearch"],
+                        prior_search, request["baseDigest"], options)), "changed search context")
+            prior_search = prior_search + [event]
+            names = candidate_set.strategy_order(policy["strategySearch"], search["history"],
+                                                  request["baseDigest"], patch["finding"])
+            gov.require(event["strategy"] == patch["strategy"] and patch["strategy"] in names
+                        and names == search["available"][patch["finding"]], "inconsistent strategy selection")
         gov.require(any(gov.same(patch, c) for c in reply.get("candidates", [reply.get("patch")])),
                     "candidate missing from proposal pool")
         gov.require(gov.same(options, request["findings"]) and gov.same(patch, generated["proposal"])
@@ -236,3 +264,22 @@ def verify_delivery(root, record, result, policy, candidate):
                         == event["prior"], "restored source not remeasured")
             last = baseline
     gov.require(last is None or candidate == last, "delivery differs from repaired candidate")
+
+
+def review_replay(summary, gaps, sample_count, expected, remaining):
+    """Replay only a complete measured rejection, never an unsafe or incomplete run."""
+    if not summary or summary["route"] != "REVIEW" or remaining < 1 or sample_count != expected:
+        return None
+    if any(g.get("channel") in ("audit","targetRegression","effectReview") for g in gaps):
+        return None
+    if any(i.get("status") == "BLOCKED" and i.get("reason") != "REGRESSED"
+           for i in summary["issues"]):
+        return None
+    changes = {r["change"] for r in summary["trend"]}
+    if changes.intersection({"INCOMPARABLE","UNVERIFIED_REPAIR"}):
+        return None
+    if "REGRESSED" in changes:
+        return "regression"
+    if "STALLED" in changes:
+        return "stalled"
+    return None

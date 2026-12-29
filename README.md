@@ -136,6 +136,8 @@ python3 -B "$EVAL/scripts/evaluation_adapter.py" --describe
 - [双端规划](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/planning.md) · [适配器与知识库路由](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/skill-routing.md)
 - [必需评估与复验](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md) · [跨技能证据交付](skills-x2x-eval/x2x-eval/references/cross-skill-handoff.md) · [三维指标契约](skills-x2x-eval/x2x-eval/references/metric-plan.md)
 
+真实工程可按源端行为配置动态因素对照实验、焦点与遮挡检查、应用内业务重复测量和多文件修复策略。源端耗时异常先复核基准，退化恢复后核对重新构建与采样证据。候选必须通过独立复验，实验数据不能替代普通构建的正式结果。详见[运行状态、采样与策略选择](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/live-verification.md#受控实验与状态复验)。
+
 ## 测试与发布
 
 从仓库根目录执行。影像测试按依赖清单准备 Pillow、NumPy、SciPy、FFmpeg 和 ffprobe。测试输出中的跳过项须单独检查。

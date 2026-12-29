@@ -59,7 +59,7 @@ def validate(spec):
             if field == "dynamicContent":
                 gov.text(rule.get("reason"), "dynamic content reason")
                 channel = rule.get("channel")
-                gov.require(rule.keys() <= {"id", "kind", "reason", "channel", "path", "fixtureSha256"}
+                gov.require(rule.keys() <= {"id", "kind", "reason", "channel", "path", "fixtureSha256", "intervention"}
                             and channel in channels and _keys(rule.get("path", []))
                             and kind in {"deterministic", "replayable", "semantic-dynamic", "transient",
                                          "render-noise", "uncontrolled"}, "invalid dynamic content")
@@ -75,6 +75,9 @@ def validate(spec):
                 if kind == "render-noise":
                     gov.require(channel in ("screenshot", "after") and spec.get("visualChecks", {}).get("sourceNoise"),
                                 "render noise needs approved local bounds")
+                if "intervention" in rule:
+                    gov.text(rule["intervention"], "value control")
+                    gov.require(kind == "semantic-dynamic" and channel == "logic", "expected a business value")
                 if kind == "semantic-dynamic":
                     gov.require(rule.get("path") and channel not in MEDIA_FILES,
                                 "semantic content requires a business selector")
@@ -243,7 +246,12 @@ REVIEW = frozenset({"REGRESSED", "RECHECK_EXECUTION", "RECHECK_SOURCE"})
 
 
 def source_basis(rules, source):
-    return gov.digest([rules, semantic_reference(source)])
+    basis = [rules, semantic_reference(source)]
+    if "sampling" in rules.get("probe", {}):
+        trace = source["probe"]
+        basis.append([trace["controlBuild"],trace["probeBuild"],trace["inputSha256"],
+                      contract.probe_series(rules["probe"], "source", trace, source["timing"])])
+    return gov.digest(basis)
 
 
 def decisions(receipts, history, files, builds):
@@ -271,6 +279,8 @@ def decisions(receipts, history, files, builds):
                     current[key] = dict(reading, sample=index)
             for name, phase in row["local"].items():
                 entry = failed.setdefault(cid, {}).setdefault(name, dict(phase=phase, sample=index, samples=[]))
+                if phase == "source-review":
+                    entry["phase"] = phase
                 entry["samples"].append(dict(index=index, phase=phase, proof=item["reply"]["requestSha256"]))
     result = {}
     for case in first["cases"]:
@@ -307,7 +317,7 @@ def _decision(source, rules, context, count, failed, previous, files, build, tim
     best = dict(prior.get("bestTiming", {}))
     gains, losses, improvements = [], [], []
     stale = []
-    if prior and basis != prior["basis"]:
+    if (prior and basis != prior["basis"]) or any(item.get("phase") == "source-review" for item in failed.values()):
         status = "RECHECK_SOURCE"
     else:
         losses = sorted(protected.intersection(failed))
@@ -376,3 +386,46 @@ def guidance(spec, report):
                             coordinateSpace="app-content")
         result.append(dict(effect=name, focus=focus, selector=selector, **failure))
     return result
+
+
+def control_tasks(spec):
+    return {rule["id"]:dict(intervention=rule["intervention"],channel=rule["channel"],path=rule["path"],
+                            phases=["on","off","on"],side="source")
+            for rule in spec.get("dynamicContent", []) if "intervention" in rule}
+
+
+def verify_controls(spec, side, row, ctx, run):
+    """Replay a value experiment without substituting its output for the original observation."""
+    from copy import deepcopy
+    tasks = control_tasks(spec) if side == "source" else {}
+    controls = row.get("valueControls", {})
+    gov.require(isinstance(controls,dict) and controls.keys() == tasks.keys(), "missing or unexpected controls")
+    seen = {run}
+    for name, task in tasks.items():
+        gov.require(ctx and run and ctx["side"] == side, "unbound value control")
+        task = dict(task, context=ctx, baseRun=run, id=name)
+        doc = controls[name]
+        gov.require(doc["restored"] is True and [r["phase"] for r in doc["runs"]] == task["phases"],
+                    "incomplete intervention")
+        keys = task["path"]
+        def remainder(value):
+            other = deepcopy(value)
+            path(other, keys[:-1])[keys[-1]] = None
+            return gov.digest(other)
+        base = row["observations"][task["channel"]]
+        siblings = remainder(base)
+        offsets = None
+        for trial in doc["runs"]:
+            rid = gov.text(trial["runId"], "trial")
+            gov.require(rid not in seen and trial["binding"] == gov.digest(task), "unbound value trial")
+            seen.add(rid)
+            frames = trial["frames"]
+            times = [f["atMs"] for f in frames]
+            gov.require(3 <= len(times) <= 128 and all(type(t) is int and t>=0 for t in times)
+                        and all(a < b for a,b in zip(times,times[1:])), "invalid value schedule")
+            relative = [t-times[0] for t in times]
+            offsets = offsets or relative
+            gov.require(relative == offsets and all(remainder(f["value"]) == siblings for f in frames),
+                        "uncontrolled change")
+            observed = {gov.digest(path(f["value"], keys)) for f in frames}
+            gov.require((len(observed)>1) == (trial["phase"]=="on"), "value control failed")

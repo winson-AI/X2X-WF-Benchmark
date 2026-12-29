@@ -616,6 +616,8 @@ def bind_run(path, cfg, cases, base, out, *, approval=None, strategy=None):
         history = gov.read(gov.local(root, "result.json")).get("candidateReview")
         if history:
             link["candidateHistory"] = history["seen"]
+            if history.get("strategyHistory"):
+                link["strategyHistory"] = history["strategyHistory"]
             link["searchSpent"] = history.get("spent", {})
     if trusted and effects:
         link["effectHistory"] = sealed(effects[-1])

@@ -221,3 +221,87 @@ class WorkflowAdapter(unittest.TestCase):
         self.pair["signals"]["target"]["probe"]=old
         old["events"]["operation"][1]["parent"]="skipped"
         self.execute(self.request,False)
+
+    def test_paired_business_series_rejects_mixed_contexts_and_outliers(self):
+        import copy
+        import hashlib
+        site = dict(role="action", file="file", line=1, symbol="call", sha256="a"*64)
+        chain = [site, dict(site,role="state",line=2)]
+        sites = [hashlib.sha256(json.dumps(x, sort_keys=True,separators=(",",":")).encode()).hexdigest()
+                 for x in chain]
+        plan = dict(operation=chain)
+        self.rule["signals"] = dict(probe=dict(source=plan,target=plan,maxOverheadMs=1,
+                sampling=dict(count=3,warmup=1,mode="cold")),
+                timing=dict(operation=dict(metric="businessResponseMs",mode="absolute",limitMs=8)))
+        def entry(side, index, ms):
+            run = side+str(index)
+            return dict(trace=dict(runId=run,side=side,caseId="a",mode="cold",verificationId=run,
+                       inputSha256="a"*64, clock="monotonic",unit="ms",controlBuild="b"*64,
+                       probeBuild="c"*64,buildSha256="c"*64,overheadMs=[1,1,1],
+                       probeOutcome="a"*64,controlOutcome="a"*64,events=dict(operation=[
+                          dict(id="handler",parent=run,site=sites[0],atMs=10),
+                          dict(id="result",parent="handler",site=sites[1],atMs=10+ms)])),
+                       timing=dict(operation=dict(triggerId=run,receivedAt=10,businessCompletedAt=10+ms)))
+        self.pair["signals"] = {}
+        for side in ("source","target"):
+            main=entry(side,1,10)
+            main["trace"]["samples"]=[entry(side,0,400 if side=="target" else 1),entry(side,2,9),entry(side,3,10)]
+            self.pair["signals"][side]=dict(probe=main["trace"],timing=main["timing"])
+        self.assertTrue(self.execute(self.request)["accepted"])
+        samples=self.pair["signals"]["target"]["probe"]["samples"]
+        samples[-1]=entry("target",3,31)
+        result=self.execute(self.request)["rows"]["a"]
+        self.assertEqual(result["timing"]["operation"]["value"],21)
+        self.assertEqual(result["status"],"FAIL")
+        self.assertEqual(result["probe"]["target"]["statistics"]["operation"]["medianMs"],10)
+        for update in [dict(runId="target2"),dict(mode="warm"),dict(controlBuild="e"*64),
+                       dict(caseId="b"),dict(inputSha256="b"*64),dict(overheadMs=[0,2,1])]:
+            invalid=copy.deepcopy(self.request)
+            invalid["pairs"]["a"]["signals"]["target"]["probe"]["samples"][2]["trace"].update(update)
+            self.execute(invalid,False)
+        self.assertEqual(result["timing"]["operation"]["signedDeltaMs"],21)
+        self.assertEqual(result["timing"]["operation"]["worstPair"],3)
+        self.assertEqual(result["timing"]["operation"]["target"]["businessResponseMs"],31)
+        samples[-1]=entry("target",3,10)
+        self.pair["signals"]["source"]["probe"]["samples"][-1]=entry("source",3,31)
+        reverse=self.execute(self.request)["rows"]["a"]
+        self.assertEqual((reverse["route"],reverse["repairChannels"]),("SOURCE",[]))
+        self.assertEqual(reverse["timing"]["operation"]["signedDeltaMs"],-21)
+        self.assertEqual(reverse["local"]["timing:operation"],"source-review")
+        for k,ordinal in enumerate([0,2,3]):
+            samples[k]["ordinal"]=ordinal
+        self.execute(self.request)
+        samples[0],samples[-1]=samples[-1],samples[0]
+        self.execute(self.request,False)
+        samples.pop()
+        self.execute(self.request,False)
+
+    def test_control_restores_even_after_capture_failure(self):
+        import runpy
+        api=runpy.run_path(str(Path(__file__).resolve().parents[2]/"x2x-capture/scripts/probe_session.py"))
+        task=dict(side="source",intervention="freeze",phases=["on","off","on"])
+        log=[]
+        def switch(name,phase):
+            log.append(phase)
+            return phase
+        def collect(task,phase):
+            if phase == "off":
+                raise RuntimeError("interruption")
+            return dict(phase=phase,runId="first",binding=api["_digest"](task))
+        with self.assertRaises(RuntimeError):
+            api["intervene"](task,switch,collect)
+        self.assertEqual(log,task["phases"])
+
+    def test_duplicate_intervention_identity_still_restores(self):
+        import runpy
+        api=runpy.run_path(str(Path(__file__).resolve().parents[2]/"x2x-capture/scripts/probe_session.py"))
+        task=dict(side="source",intervention="freeze",phases=["on","off","on"])
+        log=[]
+        def switch(name,phase):
+            log.append(phase)
+            return phase
+        def capture(task,phase):
+            return dict(phase=phase,binding=api["_digest"](task),runId="same")
+        with self.assertRaisesRegex(ValueError,"reused"):
+            api["intervene"](task,switch,capture)
+        self.assertEqual(log,["on","off","on"])

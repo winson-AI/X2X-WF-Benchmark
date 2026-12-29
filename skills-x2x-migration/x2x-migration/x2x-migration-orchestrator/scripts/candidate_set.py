@@ -88,6 +88,9 @@ def edit(data, edits):
 def compile_patch(root, baseline, options, proposal):
     gov.require(isinstance(proposal, dict) and proposal.get("finding") in options, "unbound repair proposal")
     gov.text(proposal.get("reason"), "repair reason")
+    if "strategy" in proposal:
+        gov.text(proposal["strategy"], "repair strategy")
+        proposal = {k:v for k,v in proposal.items() if k != "strategy"}
     option = options[proposal["finding"]]
     if set(proposal) == {"finding","file","sha256","before","after","reason"}:
         changes = [dict(file=proposal["file"], sha256=proposal["sha256"],
@@ -116,7 +119,7 @@ def compile_patch(root, baseline, options, proposal):
     return result, candidate
 
 
-def select(root, baseline, options, reply, seen):
+def select(root, baseline, options, reply, seen, search=None):
     choices = reply.get("candidates", [reply.get("patch")])
     gov.require(not ("candidates" in reply and "patch" in reply)
                 and isinstance(choices,list) and 1 <= len(choices) <= 16, "invalid candidate pool")
@@ -133,7 +136,13 @@ def select(root, baseline, options, reply, seen):
             continue
         item = options[proposal["finding"]]
         # Deterministic ordering, not a score that can override acceptance.
-        rank = (len(item.get("replay", [])), len(changes), sum(len(v) for v in changes.values()), identity)
+        preference = 0
+        if search:
+            names = search["available"][proposal["finding"]]
+            if proposal.get("strategy") not in names:
+                continue
+            preference = names.index(proposal["strategy"])
+        rank = (preference, len(item.get("replay", [])), len(changes), sum(len(v) for v in changes.values()), identity)
         ranked.setdefault(rank, proposal)
     return [ranked[key] for key in sorted(ranked)]
 
@@ -184,11 +193,25 @@ class Budget:
     def report(self):
         return dict(self.used, wallSeconds=self.used.get("wallSeconds", 0) + self.clock() - self.started)
 
-    def check(self, key=None):
+    def check(self, key=None, count=1):
         if "wallSeconds" in self.limits and self.report()["wallSeconds"] >= self.limits["wallSeconds"]:
             raise Exhausted("wallSeconds")
         if key:
-            value = self.used.get(key, 0) + 1
+            value = self.used.get(key, 0) + count
             if key in self.limits and value > self.limits[key]:
                 raise Exhausted(key)
             self.used[key] = value
+
+
+def strategy_order(names, history, base, finding):
+    """Exclude repeated experiments on this parent. Prior outcomes guide order only."""
+    relevant = [r for r in history if r["finding"] == finding]
+    used = {r["strategy"] for r in relevant if r["prior"] == base}
+    def rank(name):
+        results = [r["decision"] for r in relevant if r["strategy"] == name]
+        return (results.count("RESTORED_REPLAY_REQUIRED"), -results.count("RETAIN"), names.index(name))
+    return sorted((n for n in names if n not in used), key=rank)
+
+
+def search_context(names, history, base, options):
+    return dict(history=history, available={k:strategy_order(names, history, base, k) for k in options})

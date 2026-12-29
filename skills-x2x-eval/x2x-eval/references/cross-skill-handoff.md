@@ -209,3 +209,9 @@ captureTiming 用于说明每端实际采集窗口、帧间间隔和图树观测
 ## 内部业务事件链
 
 当 signals.probe 有声明时，独立评估端按逻辑步骤复核两端 probe 里的执行身份、源码位置摘要、事件父子关系、单调时间、原始与插桩构建、观测结果及校准开销。不得重复使用事件 ID、跳过中间状态或将未校准的跟踪当作业务响应证据。结果中的 verifiedSteps 只覆盖相应业务操作，不改变视频、画面、检查点和独立审计门槛。
+
+### 应用内业务采样
+
+可在 probe 计划中声明 sampling，mode 为 cold、warm 或 steady，warmup 为 0 至 16，count 为 2 至 128。业务时延按相同输入和阶段逐对判定。首个正式样本承载原始 trace 与 timing，其余数据放在 trace.samples，顺序为预热、后续正式样本，每项包含 trace 和 timing。每次执行须单独标明 mode、runId 和 verificationId。拒绝重复运行、样本缺失、构建漂移和对照不一致。先校验每条证据链，再排除预热。pairedDeltaMs 最大值作为 value，primaryDeltaMs 保留首个差值。statistics 给出中位数、最大值、MAD 和样本足够时的 P95。配对阈值、检查点与其他强制维度独立生效。
+
+采集助手将从 0 开始的 ordinal 写入额外样本，主样本位于 warmup 对应的序号。带序号的回执须完整且顺序一致。历史无序号回执按原列表顺序核验。worstPair 使用正式样本的从 1 开始的编号，source、target 和 signedDeltaMs 取同一对。absolute 超限若包含源端耗时更高的样本，返回 SOURCE 并保留差异，先核对源端和测量环境。不得自动转入目标源码修复。

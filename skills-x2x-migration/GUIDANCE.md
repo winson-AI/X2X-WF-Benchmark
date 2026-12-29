@@ -174,3 +174,7 @@ python3 -B "$ENTRY/scripts/x2x.py" assess --profile "$PROFILE" --out "$SLICE_REP
 参阅[动态基准与局部效果](x2x-migration/x2x-migration-orchestrator/references/live-verification.md)，用 dynamicContent、liveExecution.conditions 和 localEffects 分别冻结数据来源、稳定采集条件及动作前后效果。
 
 先运行 preflight 检查双端观测与评估能力，再按需为附加目标选择 advisory 或 optimize。按源端范围核对每轮必测维度、未覆盖动作和缺证项。检查每个失败目标的源码映射、安装摘要和同一构建的最差样本。详见[必需评估与迁移复验](x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md)。
+
+动态内容需要先验证归因，输入法与焦点需要按源端状态等待。应用内多次采样和端到端检查点分别判定。多文件候选恢复后重新执行父版本，再按当前差异切换策略。配置及证据要求见[真实执行手册](x2x-migration/x2x-migration-orchestrator/references/live-verification.md)。
+
+业务响应按最差配对复核，绝对差超限且源端更慢时须先复核源端。策略试验被拒绝后，查看恢复版本的构建与样本回执。即便重测改善，原评估要求的复核仍需完成。

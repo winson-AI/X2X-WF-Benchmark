@@ -45,3 +45,53 @@ def receipt(context, run, control_build, control_result, result, calibration, ev
         timing["steps"][step] = dict(triggerId=chain[0]["parent"], receivedAt=chain[0]["atMs"],
                                      businessCompletedAt=chain[-1]["atMs"])
     return dict(applicationTrace=proof, timingEvidence=timing, runId=run)
+
+
+def series(policy, records):
+    """Keep warmups and every measured trace. First measured run owns the outer receipt."""
+    from copy import deepcopy
+    first = policy["warmup"]
+    if type(first) is not int or not 0 <= first <= 16 or type(policy["count"]) is not int or not (
+            2 <= policy["count"] <= 128 and len(records) == first + policy["count"]):
+        raise ValueError("incomplete application sample series")
+    result = deepcopy(records[first])
+    extra = []
+    seen = set()
+    for i, record in enumerate(records):
+        trace, timing = record["applicationTrace"], record["timingEvidence"]
+        if trace["runId"] in seen or trace["runId"] != record["runId"] or "samples" in trace or any(
+                trace[k] != timing[k] for k in ("side","buildSha256","runId","verificationId","inputSha256",
+                                               "caseId","clock","unit")) or trace["mode"] != policy["mode"]:
+            raise ValueError("duplicate or mismatched application sample")
+        seen.add(trace["runId"])
+        if i != first:
+            extra.append(dict(trace=deepcopy(trace), timing=deepcopy(timing["steps"]), ordinal=i))
+    result["applicationTrace"]["samples"] = extra
+    return result
+
+
+def intervene(task, switch, capture):
+    """Only an approved host adapter can switch one factor on an isolated build."""
+    from copy import deepcopy
+    if task.get("side") != "source" or task.get("phases") != ["on", "off", "on"]:
+        raise ValueError("expected a reversible source control")
+    result = deepcopy(task)
+    identity = _digest(task)
+    factor = task["intervention"]
+    runs = []
+    seen = {task.get("baseRun")}
+    try:
+        for phase in result.pop("phases"):
+            if switch(factor, phase) != phase:
+                raise ValueError("control switch not acknowledged")
+            run = capture(deepcopy(task), phase)
+            if run["phase"] != phase or run["binding"] != identity or _digest(task) != identity:
+                raise ValueError("unexpected control run")
+            if not run.get("runId") or run["runId"] in seen:
+                raise ValueError("reused control run")
+            seen.add(run["runId"])
+            runs.append(deepcopy(run))
+    finally:
+        if switch(factor, "on") != "on":
+            raise ValueError("control restoration unconfirmed")
+    return dict(result, runs=runs, restored=True)

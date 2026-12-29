@@ -1,6 +1,7 @@
 """Bounded state polling shared by adapters and independent receipt verification."""
 import hashlib
 import motion_attribution
+import runtime_readiness
 import timing_evidence
 from copy import deepcopy
 
@@ -31,11 +32,13 @@ def validate(spec):
     rule = spec["liveExecution"]
     limits = {"minFrames", "quietMs", "timeoutMs", "maxSkewMs", "maxFrames"}
     gov.require("executionChecks" in spec and isinstance(rule, dict)
-                and rule.keys() - {"conditions", "retryFrames"} == limits | {"ready", "dispatch"}
+                and rule.keys() - {"conditions", "retryFrames", "runtimeState"} == limits | {"ready", "dispatch"}
                 and all(type(rule[k]) is int and rule[k] > 0 for k in limits)
                 and 2 <= rule["minFrames"] <= rule["maxFrames"] <= 128
                 and rule["quietMs"] <= rule["timeoutMs"]
                 and rule["maxSkewMs"] <= rule["timeoutMs"], "invalid live sampling limits")
+    if "runtimeState" in rule:
+        runtime_readiness.validate(rule["runtimeState"])
     retry = rule.get("retryFrames", 0)
     gov.require(type(retry) is int and 0 <= retry <= rule["maxFrames"] and
                 rule["maxFrames"] + retry <= 128, "invalid recapture budget")
@@ -77,7 +80,7 @@ def validate(spec):
 
 
 def request(spec, side):
-    rule = {k: v[side] if side and isinstance(v, dict) else v for k, v in spec["liveExecution"].items()}
+    rule = {k: v[side] if k != "runtimeState" and side and isinstance(v, dict) else v for k, v in spec["liveExecution"].items()}
     if rule.get("retryFrames"):
         rule["initialFrames"] = rule["maxFrames"]
         rule["maxFrames"] += rule["retryFrames"]
@@ -145,6 +148,8 @@ class Unsettled(ValueError):
     def __init__(self, side, window):
         self.side = side
         self.details = dict(samples=window.total, consecutive=window.count, changes=window.changes)
+        if hasattr(window, "unmet"):
+            self.details["runtimeUnmet"] = window.unmet
         if window.motion:
             self.details["motionBounds"] = window.motion
             self.details["motionRegions"] = _regions(window.heat)
@@ -162,7 +167,7 @@ class Window:
         self.count = self.total = 0
         self.changes = dict(readiness=0, structure=0, pixels=0, noiseBudget=0)
 
-    def add_image(self, at, tree_at, tree, data, space):
+    def add_image(self, at, tree_at, tree, data, space, state=None):
         image = app_content.frame(data, space)
         if self.viewport:
             gov.require(image.size == tuple(viewport_size(self.viewport)),
@@ -184,9 +189,9 @@ class Window:
             edges = app_content.pixel_bounds(noise)
             region = image.crop(edges)
             image.paste((0, 0, 0, 0), tuple(edges))
-        return self.add(at, tree_at, tree, hashlib.sha256(image.tobytes()).hexdigest(), region)
+        return self.add(at, tree_at, tree, hashlib.sha256(image.tobytes()).hexdigest(), region, state)
 
-    def add(self, at, tree_at, tree, pixels, region=None):
+    def add(self, at, tree_at, tree, pixels, region=None, state=None):
         r = self.rule
         self.total += 1
         gov.require(type(at) is int and type(tree_at) is int and min(at, tree_at) > self.last
@@ -195,8 +200,11 @@ class Window:
         self.last = max(at, tree_at)
         key = gov.digest(tree), pixels
         nodes = list(visible_nodes(tree, self.viewport))
+        if "runtimeState" in r:
+            self.unmet = runtime_readiness.inspect(r["runtimeState"], state, nodes, self.viewport)
+            key = (*key, gov.digest(state))
         anchors = [n for n in nodes if n["id"] == r["ready"] and not n["private"] and not n["obscured"]]
-        if len(anchors) != 1 or not all(_ready(nodes, c) for c in r.get("conditions", [])):
+        if getattr(self, "unmet", []) or len(anchors) != 1 or not all(_ready(nodes, c) for c in r.get("conditions", [])):
             self.changes["readiness"] += 1
             self.key, self.count = None, 0
             return False
@@ -255,7 +263,7 @@ def verify(root, spec, side, receipt, row, media, inline, claim):
         path = gov.artifact(root, sample.get("image"))
         claim(path)
         ready = window.add_image(sample.get("atMs"), sample.get("treeAtMs"), sample["tree"],
-                                 path.read_bytes(), space)
+                                 path.read_bytes(), space, sample.get("runtimeState"))
         settled = settled or ready
     tree = row["observations"]["tree"] if inline else gov.strict_json(gov.artifact(root, row["tree"]).read_bytes())
     if r["dispatch"]:
