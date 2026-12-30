@@ -1,4 +1,5 @@
 """Plan state evidence, call a trusted hook, then validate and publish its artifacts."""
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -248,8 +249,7 @@ def artifacts(jobs):
             prefix = req['end'] + '/' + req['state']
             paths.append(prefix + '.capture.json')
             paths.extend(prefix + SUFFIX[name] for name in req['channels'])
-            if ('video' in req['channels'] and job['hook'] == str(BUNDLED)
-                    and req['environment'].get('videoBackend') == 'avd'):
+            if _avd_recording(job, req):
                 paths.append(prefix + '.webm')
     return paths
 
@@ -431,6 +431,45 @@ def _publish_capture(staging, folder, state, files, raw, archive):
         raise
 
 
+def _avd_recording(job, req):
+    return (job['hook'] == str(BUNDLED) and 'video' in req['channels']
+            and req['environment'].get('videoBackend') == 'avd')
+
+
+def _failed_raw(folder, state):
+    directory = folder / '.failed'
+    path = directory / (state + '.webm')
+    if directory.is_symlink() or path.is_symlink():
+        raise ValueError('失败录屏路径无效')
+    return path
+
+
+def _recording_ref(folder, path):
+    return dict(file=path.relative_to(folder).as_posix(), sha256=sha256(path), bytes=path.stat().st_size)
+
+
+@contextmanager
+def _staging(job, req, folder, data):
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+        staging = Path(tmp)
+        try:
+            yield staging
+        except (OSError, ValueError, KeyError, TypeError, SyntaxError, subprocess.SubprocessError):
+            # Transcoding/validation can fail after recording has succeeded. Keep
+            # the original out of the set of artifacts eligible for scoring.
+            raw = staging / (req['state'] + '.webm')
+            if (_avd_recording(job, req) and not raw.is_symlink() and raw.is_file()
+                    and raw.stat().st_size):
+                try:
+                    dest = _failed_raw(folder, req['state'])
+                    dest.parent.mkdir(mode=0o700, exist_ok=True)
+                    os.link(raw, dest)  # same filesystem; never replace prior evidence
+                    data['failedRecording'] = _recording_ref(folder, dest)
+                except (ValueError, OSError) as exc:
+                    data['archiveError'] = str(exc)
+            raise
+
+
 def recovery_plan(jobs, root):
     """Inspect both receipts without executing hooks. No joining across runs."""
     if len(jobs) != 2 or {job['prepare']['end'] for job in jobs} != {'source', 'target'}:
@@ -451,8 +490,9 @@ def recovery_plan(jobs, root):
                 if folder.is_symlink() or receipt.is_symlink():
                     raise ValueError('采集路径无效')
                 if not receipt.exists():
-                    if any((folder / (state + ext)).exists() or (folder / (state + ext)).is_symlink()
-                           for ext in (*SUFFIX.values(), '.webm')):
+                    if _failed_raw(folder, state).exists() or any(
+                            (folder / (state + ext)).exists() or (folder / (state + ext)).is_symlink()
+                            for ext in (*SUFFIX.values(), '.webm')):
                         raise ValueError('缺失回执，存在未绑定原件')
                     missing.append(side)
                     continue
@@ -462,6 +502,12 @@ def recovery_plan(jobs, root):
                         or any(data.get(k) != req[k] for k in ('runId', 'end', 'state', 'device', 'channels'))):
                     raise ValueError('回执与当前请求不匹配')
                 if data.get('status') == 'FAILED':
+                    path = _failed_raw(folder, state)
+                    if 'failedRecording' in data or path.exists():
+                        if not _avd_recording(job, req) or not path.is_file():
+                            raise ValueError('失败录屏原件缺失或来源不符')
+                        if data.get('failedRecording') != _recording_ref(folder, path):
+                            raise ValueError('失败录屏原件与回执不符')
                     missing.append(side)
                     continue
                 if not data.get('requestId'):
@@ -487,6 +533,8 @@ def execute(jobs, root):
     for job in jobs:
         for req in job['requests']:
             folder = root / req['end']
+            if folder.is_symlink() or _failed_raw(folder, req['state']).exists():
+                raise ValueError(f"{req['end']}/{req['state']} 采集路径无效或已有失败原件")
             for suffix in (*SUFFIX.values(), '.capture.json', '.webm'):
                 path = folder / (req['state'] + suffix)
                 if path.exists() or path.is_symlink():
@@ -524,14 +572,16 @@ def _execute_serial(jobs, root):
             data = dict(protocol=PROTOCOL, runId=req['runId'], end=end, state=state,
                         device=req['device'], channels=req['channels'], viewport=req['viewport'],
                         requestSha256=fingerprint(req))
+            failure = data.copy()
             try:
                 if error is not None:
                     raise ValueError('prepare: ' + error)
-                with tempfile.TemporaryDirectory(dir=folder) as tmp:
-                    staging = Path(tmp)
+                with _staging(job, req, folder, failure) as staging:
                     observed = invoke(job['hook'], req, staging)
                     if observed.get('evidence') is not None and not isinstance(observed['evidence'], dict):
                         raise ValueError('Hook evidence 应为对象')
+                    if _avd_recording(job, req) and not (observed.get('evidence') or {}).get('rawSha256'):
+                        raise ValueError('缺少 AVD 原片摘要')
                     validate_timeline(req, observed.get('evidence'), job['hook'] == str(BUNDLED))
                     files = validate(req, staging, observed.get('evidence'))
                     data.update(files, status='OBSERVED', requestId=observed['requestId'],
@@ -558,7 +608,7 @@ def _execute_serial(jobs, root):
                 row.update(screenshotOk=True, capture={'status': 'OBSERVED'})
             except (OSError, ValueError, KeyError, TypeError, SyntaxError, subprocess.SubprocessError) as exc:
                 failures += 1
-                data.update(status='FAILED', reason=str(exc))
+                data = dict(failure, status='FAILED', reason=str(exc))
                 row.update(receiptError=str(exc), capture={'status': 'FAILED'})
                 print(f'[{end}] {state}: {exc}', file=sys.stderr)
                 C._atomic_dump(str(folder / (state + '.capture.json')), data)

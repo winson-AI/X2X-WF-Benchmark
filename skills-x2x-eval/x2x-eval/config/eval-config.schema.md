@@ -74,6 +74,8 @@ Hook 采集可选 `capture.parallelEnds` 布尔值，默认 false。启用时按
 
 ## 功能、质量与报告
 
+[零埋点诊断](../references/measurement-contract.md#零埋点诊断)需要同时设置 `functional.migrationEval.measurement` 中的 `mode="diagnostic"`、整数 `expectedTrk=0` 和非空字符串 `emptyTrackingReason`，并保留零字节 TRK 文件。
+
 `functional.migrationEval` 中的 `fp`、`tc`、`trk` 分别指功能点、用例、埋点清单。`scope` 定义展示名称，`phaseEvidence` 指向两端清单和判定方法，`report` 指向输出报告。`measurement` 中的 `lock`、`evidenceSnapshot`、`graphContract`、`enumeration`、`featureContract`、`metricLedger`、`rejudgeDir`、`crosswalk` 和 `multiRun` 分别接入计量契约、证据快照、代码图、枚举、身份、台账、复判、映射和重复测量。启用的 require 开关必须有相应证据。验收规则详见[测量契约](../references/measurement-contract.md)和[严格验收配置](acceptance-strict.json)。
 
 `perf.metrics` 列出可采集的指标，`runs` 为重复次数，`baseline` 为基线证据。记录测量环境、单位和样本数。按[报告模式](../references/report-modes.md)输出，不跨维度补分。

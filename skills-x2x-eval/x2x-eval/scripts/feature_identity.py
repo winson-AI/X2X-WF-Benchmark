@@ -419,6 +419,8 @@ def main():
     b.add_argument('--kind', default='fp', choices=('fp', 'tc', 'trk'))
     b.add_argument('--input', required=True)
     b.add_argument('--out', default='feature-contract.jsonl')
+    b.add_argument('--require-unique', action='store_true',
+                   help='冻结前检查重复身份，有冲突时列出 ID 并停止写入')
 
     v = sub.add_parser('verify', help='校验契约与输入身份一致')
     v.add_argument('--contract', required=True)
@@ -440,11 +442,19 @@ def main():
     if a.cmd == 'build':
         rows = load_rows(a.input, a.kind.upper())
         contract = build_contract(rows, a.kind)
+        s = summarize_contract(contract, a.kind)
+        if s['duplicateFeatureKeys']:
+            collisions = {key: [] for key in s['duplicateFeatureKeys']}
+            for item in contract:
+                if item['featureKey'] in collisions:
+                    collisions[item['featureKey']].append(item['id'])
+            log('重复身份与关联 ID ' + json.dumps(collisions, ensure_ascii=False))
+            if a.require_unique:
+                die('冻结前检查未通过。复核触发条件与可观察预期，禁止更换编号或删除样本消除冲突。')
         os.makedirs(os.path.dirname(os.path.abspath(a.out)) or '.', exist_ok=True)
         with open(a.out, 'w', encoding='utf-8') as f:
             for row in contract:
                 f.write(json.dumps(row, ensure_ascii=False) + '\n')
-        s = summarize_contract(contract, a.kind)
         print(f"[feature-identity] build OK: {a.out} · kind={a.kind} · count={s['count']} · "
               f"coverage={s['coverage']} · duplicates={len(s['duplicateFeatureKeys'])} · "
               f"digest={str(s['featureKeySetSha256'])[:16]}…")

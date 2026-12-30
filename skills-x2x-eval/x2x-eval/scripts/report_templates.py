@@ -1,5 +1,6 @@
 """HTML templates, destinations and link checks shared by planning and delivery."""
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -101,14 +102,44 @@ def verify(plan, run):
     return errors
 
 
+def verify_generation(plan, receipt, config_digest):
+    """Do not let a later verify accept files left behind by an unsuccessful render."""
+    try:
+        saved = json.loads(Path(receipt).read_text(encoding='utf-8'))
+        if not isinstance(saved, dict) or saved.get('phase') != 'report' or saved.get('verdict') != 'PASS':
+            return ['上次报告生成未通过，须按当前输入重新生成']
+        if 'configSha256' in saved and saved['configSha256'] != config_digest:
+            return ['报告生成后配置已改变']
+        rows = saved['generated']
+        if not isinstance(rows, dict) or rows.keys() != plan['templates'].keys():
+            return ['报告生成范围不一致']
+        issues = []
+        for key, spec in plan['templates'].items():
+            row = rows[key]
+            if (not isinstance(row, dict) or row.get('status') != 'GENERATED'
+                    or row.get('path') != spec['path']
+                    or row.get('sha256') != hashlib.sha256(Path(spec['path']).read_bytes()).hexdigest()):
+                issues.append(f'{key} 报告与生成回执不一致')
+        return issues
+    except (OSError, KeyError, ValueError) as exc:
+        return [f'报告回执不可核验：{exc}']
+
+
 def render(plan):
     """Run only the selected local generators. Never replay capture or performance stages."""
     stages = {stage['name']: stage for stage in plan['stages']}
     results = {}
-    for key, spec in plan['templates'].items():
+    for key in sorted(plan['templates'], key=lambda name: name == 'summary'):
+        spec = plan['templates'][key]
         path = Path(spec['path'])
         template = ASSETS / REPORTS[key][0]
-        record = results[key] = dict(spec, status='BLOCKED')
+        record = dict(spec, status='BLOCKED')
+        if key == 'summary':
+            failed = [k for k, r in results.items() if r['status'] != 'GENERATED']
+            if failed:
+                results[key] = dict(record, error='明细未生成，禁止汇总旧结果：' + ', '.join(failed))
+                continue
+        results[key] = record
         try:
             record['templateSha256'] = hashlib.sha256(template.read_bytes()).hexdigest()
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -121,5 +152,4 @@ def render(plan):
             record.update(status='GENERATED', sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         except (OSError, ValueError) as exc:
             record['error'] = str(exc)
-            break
     return results

@@ -1,5 +1,8 @@
 # 报告模板与评估模式（UI / 功能 / 代码质量 / 汇总四套）
 
+综合报告分阶段生成。明细失败时继续运行其他独立生成器，保留每项的状态、错误或摘要。只要有一项明细失败，汇总就不执行。单独执行 `--phase verify` 时，如存在标准位置的 `receipts/eval-intent-report.json`，还会检查生成状态、范围、文件路径和内容摘要。新回执另核对配置摘要。自定义回执位置应另外核验。不能把原目录中的旧 HTML 当成这次生成的明细或汇总。
+
+
 > 定位：固定 x2x-eval 的**四套报告模板**与**四种评估模式**，避免把 UI、功能、代码质量、汇总
 > 混成一张无法追溯的总分表。与 [dashboard-spec.md](dashboard-spec.md)（汇总看板契约）、
 > [functional-report-spec.md](functional-report-spec.md)（功能维度契约）、

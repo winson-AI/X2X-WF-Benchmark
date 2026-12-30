@@ -3,9 +3,11 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import runpy
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -323,6 +325,75 @@ elif 'pull' in args and args[1].endswith('.xml'):
         doc['evidence']['videoTimeline'][0]['endMs'] += 1
         receipt.write_text(json.dumps(doc))
         self.cli('ui_scores', '--no-lpips', rc=1)
+
+    def test_avd_transcode_error_reports_codec_reason_not_command(self):
+        device = runpy.run_path(str(capture_hook.BUNDLED))['Device'](dict(
+            device='emulator-5554', state='video', out=str(self.root), viewport='128x240',
+            stateSpec=dict(observeMs=0), channels=['screenshot', 'video'], seconds=2,
+            environment=dict(videoBackend='avd', app=dict(package='demo.app',
+                                                           activity='.Main', reuseForeground=True))))
+
+        def adb(*args, **kw):
+            if args[:2] == ('exec-out', 'screencap'):
+                return (self.root / 'image.png').read_bytes()
+            if args[:3] == ('emu', 'screenrecord', 'start'):
+                Path(args[-1]).write_bytes(b'raw')
+                return 'OK'
+            raise AssertionError(args)
+
+        failed = subprocess.CompletedProcess(['ffmpeg'], 17, stderr=b'invalid first frame')
+        with patch.object(device, 'command', side_effect=adb), patch.object(device, 'foreground'), \
+                patch('time.sleep'), patch.object(subprocess, 'run', return_value=failed):
+            with self.assertRaisesRegex(ValueError, 'ffmpeg 17.*invalid first frame'):
+                device.capture()
+
+    def test_avd_failure_is_retained_but_never_scoreable(self):
+        self.cfg['capture'].update(hook='x2x-capture', video=dict(enabled=True, seconds=2))
+        for i, side in enumerate(('source', 'target')):
+            self.cfg['ends'][side] = dict(device='emulator-' + str(5554 + i * 2),
+                environment=dict(videoBackend='avd', app=dict(package='demo.app', activity='.Main')))
+        jobs = capture_hook.plan(self.cfg, self.path, resolve_tools=False)
+
+        def transcode_failure(hook, req, folder):
+            if req['operation'] == 'prepare':
+                return {}
+            (folder / 'initial.webm').write_bytes(b'raw clip')
+            (folder / 'initial.mp4').write_bytes(b'partial')
+            raise ValueError('ffmpeg rejected clip')
+
+        with patch.object(capture_hook, '_find_bin', return_value='ffprobe'), \
+                patch.object(capture_hook, 'invoke', side_effect=transcode_failure):
+            self.assertEqual(capture_hook.execute(jobs, self.out), 2)
+            with self.assertRaises(ValueError):
+                capture_hook.execute(jobs, self.out)
+        for side in ('source', 'target'):
+            folder = self.out / side
+            info = json.loads((folder / 'initial.capture.json').read_text())
+            self.assertEqual(info['status'], 'FAILED')
+            self.assertNotIn('video', info)
+            self.assertFalse((folder / 'initial.mp4').exists())
+            self.assertFalse((folder / 'initial.webm').exists())
+            file = folder / info['failedRecording']['file']
+            self.assertEqual(file.read_bytes(), b'raw clip')
+            self.assertEqual(capture_hook.sha256(file), info['failedRecording']['sha256'])
+        with self.assertRaises(ValueError):
+            capture_hook.verify(jobs, self.out)
+        plan = capture_hook.recovery_plan(jobs, self.out)
+        self.assertEqual(plan['verifiedPairs'], [])
+        self.assertEqual(plan['incompletePairs'][0]['incomplete'], ['source', 'target'])
+        file.write_bytes(b'changed')
+        self.assertIn('target', capture_hook.recovery_plan(jobs, self.out)['review'][0]['issues'])
+
+    def test_failure_archive_refuses_linked_paths(self):
+        job = dict(hook=str(capture_hook.BUNDLED))
+        req = dict(state='screen', channels=['video'], environment={'videoBackend': 'avd'})
+        evidence = {}
+        with self.assertRaisesRegex(ValueError, 'failed'):
+            with capture_hook._staging(job, req, self.root, evidence) as staging:
+                (staging / 'screen.webm').symlink_to(self.root / 'image.png')
+                raise ValueError('failed')
+        self.assertFalse(evidence)
+        self.assertFalse((self.root / '.failed').exists())
 
     def test_avd_raw_artifact_and_per_end_duration(self):
         self.cfg['capture'].update(hook='x2x-capture', video=dict(enabled=True, seconds=2))

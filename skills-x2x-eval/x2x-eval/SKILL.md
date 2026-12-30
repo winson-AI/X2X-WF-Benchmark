@@ -71,16 +71,22 @@ python3 scripts/preflight.py --config eval-config.json --inputs-only --stage off
 
 先完成协议要求的独立源端抽取和冻结。仅在源端版本、文件、输入、协议与分母未变且契约允许时，核验摘要后沿用源端清单和图谱。目标变更后重新核验受影响的证据与判定。安排额外的完整盲复判前，先确认候选通过必要回放并已备齐实测材料。不得沿用旧目标投票，不得减少协议要求的轮次和抽检。
 
-1. **基线**。按[语义规范](references/semantic-caliber.md)和[抽取规范](references/extraction-caliber.md)枚举功能点、用例、埋点。检查[图谱契约](references/code-graph-contract.md)、[身份和枚举收敛](references/feature-identity.md)。扫描器不支持当前语言时使用外部清单，披露未覆盖范围。
+1. **基线**。在独立复判前逐类执行[冻结前身份检查](references/feature-identity.md#冻结前检查)，复核相同标题下的不同前置条件和预期。按[语义规范](references/semantic-caliber.md)和[抽取规范](references/extraction-caliber.md)枚举功能点、用例、埋点。检查[图谱契约](references/code-graph-contract.md)、[身份和枚举收敛](references/feature-identity.md)。扫描器不支持当前语言时使用外部清单，披露未覆盖范围。
 2. **核验**。逐项追踪入口、调用、状态变化、输出和可达性，给出文件位置或运行时证据。Java、Kotlin 和 Kotlin 脚本支持 `file:line`、行区间与逗号分隔的多处位置。按[迁移评估](references/migration-parity.md)保留完整、部分、缺失、平台专属、待确认等状态。平台专属必须有范围声明和依据。
 3. **计量**。按[测量契约](references/measurement-contract.md)锁定公式、分母和证据。严格验收需要[独立复判与共同核心映射](references/rejudge-and-crosswalk.md)、[可靠性检查](references/reliability-acceptance.md)和[指标台账](references/metric-ledger.md)。比较多次结果前先检查[可复现性](references/stability-and-reproducibility.md)。
 4. **交付**。备好 FP、TC、TRK 清单，第 6 节统一调用 `functional_migration_eval.py` 计量并输出[功能报告](references/functional-report-spec.md)。可选[静态对齐流程](references/static-alignment-pipeline.md)只在项目满足输入契约时使用。无完成用例时保留阻塞和待判数量，行为等价率记为 N/A，不得宣称行为等价或验收通过。
+
+当范围内确实没有业务埋点时，保留检索范围、来源及零字节 TRK 清单。按[零埋点诊断](references/measurement-contract.md#零埋点诊断)单独出具诊断。禁止补造埋点、自动切换已冻结的模式，或用诊断替代严格验收。缺文件、清单未完成、抽取失败均按缺证处理。
 
 ## 5. 代码质量与性能
 
 按[代码质量指标](references/code-quality-metrics.md)分别运行 `code_quality_metrics.py`，有性能回执时补充 `perf_baseline.py`，由 `build_report_code_quality.py` 汇总。工具不可用或平台能力受限时，明确披露未测项。
 
+扫描独立快照时核对回执中的 `projectRoot`，必要时显式指定[代码质量项目根](references/code-quality-metrics.md#扫描根目录)。性能采集使用同一候选与同一入口，分别披露冷启动和页面首个可见帧的观测范围。
+
 ## 6. 统一生成并交付 HTML 报告
+
+任一明细生成失败时，其他独立明细仍会尝试生成。仅交付回执中本轮 `GENERATED` 的明细，并标明未完成的维度。汇总保持 `BLOCKED`，禁止用目录内旧报告补齐。
 
 准备好所选维度的数据后，只运行一次以下入口。它复核计划，按[报告模式](references/report-modes.md)调用内置模板生成器并自动执行交付检查。不会重新启动设备、采集或扫描。已通过轮次执行器生成全部报告时，只需用 `--phase verify` 复核。
 

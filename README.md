@@ -138,6 +138,16 @@ python3 -B "$EVAL/scripts/evaluation_adapter.py" --describe
 
 真实工程可按源端行为配置动态因素对照实验、焦点与遮挡检查、应用内业务重复测量和多文件修复策略。源端耗时异常先复核基准，退化恢复后核对重新构建与采样证据。候选必须通过独立复验，实验数据不能替代普通构建的正式结果。详见[运行状态、采样与策略选择](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/live-verification.md#受控实验与状态复验)。
 
+### 真实工程的证据复核
+
+| 场景 | 操作 |
+|---|---|
+| 要求从零迁移 | 在[独立基线](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/planning.md#独立基线)核对原始工程、依赖和默认入口，隔离已有改动 |
+| 同一手势多次停靠在不同位置 | 用 [`source_stability.py --drift-details`](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md#源端稳定性预检) 记录源端每对样本的变化区域，保留失败原件 |
+| AVD 转码失败 | 核对[失败回执和隔离原片](skills-x2x-eval/x2x-eval/references/capture-hook.md#失败原片与时序诊断)，仅对未完成的状态重新采集 |
+| 已核实范围内没有业务埋点 | 按[零埋点诊断](skills-x2x-eval/x2x-eval/references/measurement-contract.md#零埋点诊断)显式记录原因。严格验收保持阻断，其他独立明细仍可生成 |
+| 质量扫描涉及无关目录 | 检查 [`projectRoot`](skills-x2x-eval/x2x-eval/references/code-quality-metrics.md#扫描根目录) 和扫描路径，必要时指定 `--project-root` |
+
 ### 控制大规模评估成本
 
 - 先复核已有的两次独立源端观测。用[源端稳定性预检](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md#源端稳定性预检)区分系统栏变化、应用内容变化和输入错误，避免在基准不可比的情况下反复构建目标端。

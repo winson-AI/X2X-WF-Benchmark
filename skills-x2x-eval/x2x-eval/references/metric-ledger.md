@@ -1,5 +1,7 @@
 # 指标台账（metric_ledger）
 
+分母为 0 的指标写入 `value: null`，包括无完成用例、无适用平台项及[零埋点诊断](measurement-contract.md#零埋点诊断)。保留计数和列表摘要。复核时需要报告显式给出 null，缺字段、补零或补满分均不一致。历史台账中零分母记 0 的结果应单列，不能覆盖旧件或直接当作新版数值。
+
 同一个百分比，可能来自完全不同的统计列表。分母总数相同、`featureKey` 集合相同，
 但分子成员、状态分布或 TC gating 结果不同，指标数值却可能恰好相同。只比较
 百分比，会把「换了统计列表」误读成「指标稳定」。
@@ -27,7 +29,7 @@
   },
   "metrics": {
     "coverageStrict": {
-      "value": 0.0,
+      "value": null,
       "denominatorCount": 0,
       "denominatorIdsSha256": "...",
       "numeratorIdsSha256": "...",
@@ -77,6 +79,8 @@
 | `LIST_IDENTICAL` | 分母/分子/加权列表与数值都相同 | 可作为同列表重复 |
 | `VALUE_DRIFT` | 列表相同、数值不同 | 计算逻辑漂移（公式/精度/加权） |
 | `LIST_DRIFT` | 分子或分母列表不同 | 统计对象换了，百分比不可直接比较 |
+
+零埋点诊断还会比较检索范围说明。两轮说明不同时，`kinds.trk.sameEmptyTrackingReason` 为 false，整份台账标为 `METRIC_INPUTS_DRIFT`。
 
 只有 `SAME_METRIC_INPUTS`（全部 `LIST_IDENTICAL`）才允许把两轮当作「同一指标重复」。
 `LIST_DRIFT` 即使数值相同也必须披露。

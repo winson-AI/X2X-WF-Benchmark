@@ -202,11 +202,16 @@ def default_construct(gating=None):
     return body
 
 
-def summarize_input(path, kind):
+def summarize_input(path, kind, *, empty_tracking=False):
     """单类输入的机械摘要（只记录可比对字段，不把语义判断写入锁）。"""
     if kind not in KIND_FIELD:
         die(f'未知输入类型: {kind}')
-    rows = load_jsonl(path, kind.upper())
+    if empty_tracking:
+        if kind != 'trk' or not os.path.isfile(path) or os.path.getsize(path) != 0:
+            die('零埋点诊断输入已改变')
+        rows = []
+    else:
+        rows = load_jsonl(path, kind.upper())
     ids = sorted(r['id'] for r in rows)
     if len(ids) != len(set(ids)):
         dup = [x for x, n in Counter(ids).items() if n > 1]
@@ -244,15 +249,21 @@ def _strip(obj, key):
 def build(fp, tc=None, trk=None, config=None, evidence_snapshot=None,
           formula_version=FORMULA_VERSION, judge=None, baseline_label=None,
           rejudge_report=None, feature_contract=None, construct=None,
-          module_map=None):
+          module_map=None, empty_tracking_reason=None):
     """冻结输入并返回 measurement.lock.json 对象（不落盘）。"""
     if formula_version != FORMULA_VERSION:
         log(f'WARN 自定义公式版本 {formula_version}（当前执行器实现 {FORMULA_VERSION}）——'
             '版本号必须与公式条文同步，不能只改字符串')
     inputs = {}
+    if empty_tracking_reason is not None and (not trk or not isinstance(empty_tracking_reason, str)
+                                               or not empty_tracking_reason.strip()):
+        die('零埋点诊断需要 TRK 空文件与非空检索说明')
     for kind, path in (('fp', fp), ('tc', tc), ('trk', trk)):
         if path:
-            inputs[kind] = summarize_input(path, kind)
+            empty = kind == 'trk' and empty_tracking_reason is not None
+            inputs[kind] = summarize_input(path, kind, empty_tracking=empty)
+            if empty:
+                inputs[kind]['emptyTrackingReason'] = empty_tracking_reason
     if 'fp' not in inputs:
         die('build 至少需要 --fp（功能点分母是测量的前提）')
 
@@ -384,7 +395,9 @@ def verify_lock(lock, fp=None, tc=None, trk=None, config=None, evidence_snapshot
         if not exp:
             drifts.append({'check': 'INPUT_MISSING_IN_LOCK', 'kind': kind, 'actual': path})
             continue
-        cur = summarize_input(path, kind)
+        empty = (kind == 'trk' and bool(exp.get('emptyTrackingReason'))
+                 and os.path.isfile(path) and os.path.getsize(path) == 0)
+        cur = summarize_input(path, kind, empty_tracking=empty)
         # 分母锁：ID 集/计数不符 = 分母漂移（fail-closed）
         for f in ('count', 'idsSha256'):
             if cur[f] != exp.get(f):
@@ -662,6 +675,7 @@ def cmd_build(a):
         log(f'使用预注册协议 {a.protocol}（digest={pv["protocolDigest"][:16]}…，'
             'judge/formulaVersion 以协议为准）')
     lock = build(a.fp, a.tc, a.trk, config=a.config,
+                 empty_tracking_reason=a.empty_tracking_reason,
                  evidence_snapshot=a.evidence_snapshot,
                  formula_version=formula_version, judge=judge,
                  baseline_label=baseline, rejudge_report=a.rejudge_report,
@@ -898,6 +912,7 @@ def main():
     b.add_argument('--fp', required=True)
     b.add_argument('--tc')
     b.add_argument('--trk')
+    b.add_argument('--empty-tracking-reason', help='仅诊断，锁定实际零字节 TRK 与检索范围说明')
     b.add_argument('--config')
     b.add_argument('--evidence-snapshot')
     b.add_argument('--rejudge-report', help='轮内复判报告（校验 final+unresolved=baseline 守恒）')

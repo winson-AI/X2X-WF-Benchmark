@@ -18,6 +18,12 @@
 
 因此身份必须是**内容寻址**的：由功能内容计算 `featureKey`，ID 只作人类标签。
 
+### 冻结前检查
+
+对每份非空清单按类别执行 `python3 scripts/feature_identity.py build --kind tc --input tc.jsonl --out tc-contract.jsonl --require-unique`。发现重复身份时，命令列出关联 ID 并以非零状态退出，不写入或覆盖契约。未指定该参数时保留原来的导出行为并报告冲突。
+
+同一动作有多个前置条件时，在 `acceptance` 写清「条件、动作、可观察结果」。没有显式验收文本时会回退到标题，单列 `precondition`、`expected` 或类型无法保证身份不同。使用可核实的事实区分分支，不得靠改编号、插入无意义字符或删样本消除冲突。已冻结后发现冲突时保留原契约，按变更流程处理。
+
 ## 2. featureKey 定义
 
 ```text

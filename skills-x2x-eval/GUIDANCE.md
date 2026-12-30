@@ -246,7 +246,11 @@ python3 "$SKILL_DIR/scripts/eval_claim_gate.py" --config "$CFG" \
 
 查阅 `ends/metrics/ui-scores.json` 与 `report-ui.html`。先看可比数量、阻塞原因和证据，再看分数。完整步骤见 [UI 评估流程](x2x-eval/references/ui-evaluation.md)。
 
+录屏异常时按[失败原片与时序诊断](x2x-eval/references/capture-hook.md#失败原片与时序诊断)检查留档。静态通过不抵消动态失败。
+
 ### 4.3 功能与埋点
+
+范围内未识别业务埋点时先核实检索清单。仅显式[零埋点诊断](x2x-eval/references/measurement-contract.md#零埋点诊断)支持空 TRK，结果保留 N/A。
 
 **前置条件**　先确定范围和允许差异。功能点（FP）记录行为规格和源码位置，用例（TC）关联功能点并提供前置状态、操作、预期和实际结果，埋点（TRK）列出触发时机、标识与参数。关键行为需有可追溯的运行时证据。正式验收前按测量契约冻结分母、公式和证据，准备独立复判与可靠性检查材料。
 

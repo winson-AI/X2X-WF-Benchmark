@@ -387,7 +387,10 @@ def cmd_check(a):
                     separators=(',', ':')).encode()).hexdigest()
                 if want != got:
                     fail(f'C17 指标台账被改写: {want} → {got}')
-                fresh = FME.build_metric_ledger(fps, tcs, trks)
+                reason = led.get('kinds', {}).get('trk', {}).get('emptyTrackingReason')
+                if reason is not None:
+                    FME.load_tracking(a.trk, reason)
+                fresh = FME.build_metric_ledger(fps, tcs, trks, empty_tracking_reason=reason)
                 if fresh['ledgerDigest'] != want:
                     fail('C17 指标台账与输入重算不一致（统计列表或状态漂移）: '
                          f"{str(want)[:16]}… → {fresh['ledgerDigest'][:16]}…")

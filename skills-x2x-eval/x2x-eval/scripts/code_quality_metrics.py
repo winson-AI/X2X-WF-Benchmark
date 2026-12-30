@@ -303,13 +303,16 @@ def project_root_of(path):
 
     knip、eslint、tsc 都要在项目根跑才认得入口与配置；只把 `src` 传给脚本时若按 `src`
     当项目根，它们会直接失败或给出假结果。"""
-    d = os.path.abspath(path)
+    selected = os.path.realpath(path)
+    home = os.path.realpath(os.path.expanduser('~'))
+    d = selected
     while True:
+        parent = os.path.dirname(d)
+        # A personal package.json must not turn a detached module into a scan of HOME.
+        if d == home or parent == d:
+            return selected
         if any(os.path.exists(os.path.join(d, f)) for f in ('package.json', 'tsconfig.json', '.git')):
             return d
-        parent = os.path.dirname(d)
-        if parent == d:
-            return os.path.abspath(path)
         d = parent
 
 
@@ -633,7 +636,7 @@ CODE_EXTS = ('.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts')
 def _walk_tests(ctx):
     """测试文件（不受源码扩展名白名单限制，但跳过依赖目录）。"""
     out = []
-    for root in [ctx['projectRoot']] + list(ctx['paths']):
+    for root in dict.fromkeys([ctx['projectRoot'], *ctx['paths']]):
         if not os.path.isdir(root):
             continue
         for dirpath, dirnames, filenames in os.walk(root):
@@ -693,7 +696,8 @@ def test_reachability(ctx):
     roots = [os.path.abspath(r) + os.sep for r in ctx['paths']]
     src = {os.path.abspath(f) for f in files
            if any(os.path.abspath(f).startswith(r) for r in roots)}
-    seen, stack, str_refs = set(), [os.path.abspath(t) for t in tests], 0
+    test_paths = {os.path.abspath(t) for t in tests}
+    seen, stack, str_refs = set(), sorted(test_paths), 0
     while stack:
         cur = stack.pop()
         if cur in seen:
@@ -704,10 +708,11 @@ def test_reachability(ctx):
         except Exception:
             continue
         specs = IMPORT_RE.findall(text)
-        if os.path.abspath(cur) in {os.path.abspath(t) for t in tests}:
+        if cur in test_paths:
             # 测试常用字符串路径加载源码（vm/构建期注入/fixture 表），静态 import 看不见
-            specs = specs + STRING_PATH_RE.findall(text)
-            str_refs += len(STRING_PATH_RE.findall(text))
+            paths = STRING_PATH_RE.findall(text)
+            specs.extend(paths)
+            str_refs += len(paths)
         for spec in specs:
             hit = _resolve_spec(cur, spec) or _resolve_from_roots(spec, ctx)
             if hit and os.path.abspath(hit) not in seen:
@@ -1188,6 +1193,7 @@ def build(ctx, only):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--project-root', help='显式项目根，默认上溯不进入用户主目录或文件系统根')
     ap.add_argument('--paths', default='', help='被扫目录，逗号分隔（默认当前目录）')
     ap.add_argument('--config', default=None, help='可选：读其中的 codeQuality 段（阈值/时间窗/忽略）')
     ap.add_argument('--out', default=None, help='回执路径，默认 <第一个被扫目录>/receipts/code-quality-metrics.json')
@@ -1227,6 +1233,11 @@ def main():
     scratch = a.scratch or tempfile.mkdtemp(prefix='cqm-')
     os.makedirs(scratch, exist_ok=True)
     proot = project_root_of(paths[0])
+    if a.project_root:
+        proot = os.path.realpath(a.project_root)
+        if not os.path.isdir(proot) or any(
+                os.path.commonpath([proot, os.path.realpath(p)]) != proot for p in paths):
+            ap.error('--project-root 必须是包含所有扫描路径的现有目录')
     ctx = {'paths': paths, 'cwd': paths[0], 'projectRoot': proot, 'scratch': scratch,
            'artDir': (os.path.dirname(os.path.abspath(a.out)) if a.out else None),
            'perfReceipt': (os.path.abspath(a.perf_receipt) if a.perf_receipt

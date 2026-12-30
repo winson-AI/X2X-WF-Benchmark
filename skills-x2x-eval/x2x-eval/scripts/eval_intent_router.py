@@ -36,6 +36,7 @@
 契约见 references/eval-intent-routing.md。
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -457,7 +458,15 @@ def check(cfg, cfg_path, phase='verify'):
         has_inputs = all(fn_cfg.get(k) for k in ('fp', 'tc', 'trk'))
         has_pointer = bool(run.get('functionalConfig'))
         if has_inputs or has_pointer:
-            add('R7', True, '功能轨道输入齐备（functional.migrationEval 或 run.functionalConfig）')
+            add('R7', True, '已配置功能轨道输入路径')
+            trk = fn_cfg.get('trk')
+            if phase == 'plan' and isinstance(trk, str) and os.path.isfile(trk) and os.path.getsize(trk) == 0:
+                mc = fn_cfg.get('measurement') or {}
+                reason = mc.get('emptyTrackingReason')
+                declared = (mc.get('mode') == 'diagnostic' and type(mc.get('expectedTrk')) is int
+                            and mc['expectedTrk'] == 0 and isinstance(reason, str) and reason.strip())
+                if not declared:
+                    add('R7', False, 'TRK 文件为空，功能报告将阻断。核实抽取范围；已确认零点位时可单独配置零埋点诊断。', 'warn')
         else:
             add('R7', phase != 'plan',
                 '功能轨道配置缺失：本配置无 functional.migrationEval.fp/tc/trk，执行本计划时 '
@@ -795,6 +804,11 @@ def _selftest():
     return 0
 
 
+def _config_digest(cfg):
+    return hashlib.sha256(json.dumps(cfg, sort_keys=True, ensure_ascii=False,
+                                     separators=(',', ':')).encode()).hexdigest()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--intent', help='用户原始意图文本（只分类，不落盘）')
@@ -826,21 +840,29 @@ def main():
     run = cfg.setdefault('run', {})
     phase = 'plan' if args.phase == 'report' else args.phase
     verdict, checks, plan = check(cfg, args.config, phase)
+    artifact_dir = (os.path.dirname(os.path.abspath(run['outputRoot'])) if isinstance(run.get('outputRoot'), str) and run['outputRoot']
+                    else os.path.dirname(os.path.abspath(args.config)))
+    receipt = os.path.join(artifact_dir, 'receipts', 'eval-intent-report.json')
     generated = {}
+    if args.phase == 'verify' and plan and os.path.isfile(receipt):
+        problems = html.verify_generation(plan, receipt, _config_digest(cfg))
+        if problems:
+            verdict = 'BLOCKED'
+            checks.append(dict(id='R5', ok=False, severity='error', detail='；'.join(problems)))
     if args.phase == 'report' and verdict == 'PASS':
         generated = html.render(plan)
-        failures = [r['error'] for r in generated.values() if r['status'] != 'GENERATED']
+        failures = [f"{key} · {r['error']}" for key, r in generated.items()
+                    if r['status'] != 'GENERATED']
         if failures:
             verdict = 'BLOCKED'
-            checks.append(dict(id='R5', ok=False, severity='error', detail=failures[0]))
+            checks.append(dict(id='R5', ok=False, severity='error', detail='；'.join(failures)))
         else:
             verdict, checks, plan = check(cfg, args.config, 'verify')
     doc = {'contract': 'eval-intent-routing.md', 'phase': args.phase,
            'verdict': verdict, 'checks': checks, 'plan': plan,
            'semantics': 'BLOCKED = 意图/范围/产物不一致，不得宣称对应维度已评估；'
                         'PASS 只证明路由与产物齐备，不证明还原度达标。'}
-    artifact_dir = (os.path.dirname(os.path.abspath(run['outputRoot'])) if isinstance(run.get('outputRoot'), str) and run['outputRoot']
-                    else os.path.dirname(os.path.abspath(args.config)))
+    doc['configSha256'] = _config_digest(cfg)
     out = args.out or os.path.join(
         artifact_dir,
         'receipts', 'eval-intent-%s.json' % args.phase)

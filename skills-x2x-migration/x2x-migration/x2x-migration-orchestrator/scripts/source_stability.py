@@ -1,6 +1,7 @@
 """Read-only preflight for repeated source screenshots. Never authorize reuse or acceptance."""
 import argparse
 import json
+from itertools import combinations
 from pathlib import Path
 
 import app_content
@@ -53,9 +54,34 @@ def _sample(root, case, row, builds, runs, media):
                                        device]))
 
 
-def inspect(root, observations):
+def _drift(root, case, channel, rows):
+    """All unordered pairs. Re-open only authenticated media, two frames at a time."""
+    from PIL import ImageChops
+
+    def load(row):
+        path = gov.artifact(root, row[channel])
+        return app_content.frame(path.read_bytes(), row.get("captureSpace"))
+
+    pairs = []
+    width, height = rows[0]["viewport"]
+    for a, b in combinations(rows, 2):
+        delta = ImageChops.difference(load(a), load(b))
+        # RGBA.getbbox() alone may look at alpha only, missing opaque RGB changes.
+        red, green, blue, alpha = delta.split()
+        peak = ImageChops.lighter(ImageChops.lighter(red, green), ImageChops.lighter(blue, alpha))
+        box = peak.getbbox()
+        changed = width * height - peak.histogram()[0]
+        pairs.append(dict(runs=[a["runId"], b["runId"]], changedPixels=changed,
+                          changedRatio=changed / (width * height), maxChannelDelta=peak.getextrema()[1],
+                          bounds=[box[0], box[1], box[2]-box[0], box[3]-box[1]] if box else None))
+    space = (rows[0].get("captureSpace") or {}).get("mode", "full-screen")
+    return dict(caseId=case, channel=channel, viewport=[width, height], coordinateSpace=space,
+                unit="px", rectFormat="xywh", pairs=pairs)
+
+
+def inspect(root, observations, *, drift_details=False):
     gov.require(len(observations) >= 2, "provide at least two independent observation files")
-    series, runs, media = {}, set(), set()
+    series, runs, media, sources = {}, set(), set(), {}
     for name in observations:
         doc = gov.read(gov.local(root, name))
         gov.require(doc and (not series or doc.keys() == series.keys()), "source case set changed")
@@ -66,6 +92,10 @@ def inspect(root, observations):
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 raise ValueError(f"{name}/{case}: {exc}") from exc
             series.setdefault(case, []).append(sample)
+            if drift_details:
+                row = pair["source"]
+                sources.setdefault(case, []).append({k: row[k] for k in
+                    ("runId", "viewport", "captureSpace", "screenshot", "after") if k in row})
         builds.finish()
     changes, raw_only = [], []
     for case, samples in series.items():
@@ -78,17 +108,23 @@ def inspect(root, observations):
                 changes.append(dict(caseId=case, channel=channel))
             elif any(s["raw"][channel] != first["raw"][channel] for s in samples[1:]):
                 raw_only.append(dict(caseId=case, channel=channel))
-    return dict(diagnostic=True, status="REVIEW" if changes else "STABLE", cases=len(series),
+    result = dict(diagnostic=True, status="REVIEW" if changes else "STABLE", cases=len(series),
                 repetitions=len(observations), changed=changes, rawOnly=raw_only, samples=series)
+    if drift_details:
+        result["driftDetails"] = [_drift(root, item["caseId"], item["channel"], sources[item["caseId"]])
+                                  for item in changes]
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--observations", nargs="+", required=True, help="paths relative to root")
+    parser.add_argument("--drift-details", action="store_true",
+                        help="compare every sample pair on changed channels, without alignment or masking")
     args = parser.parse_args()
     try:
-        result = inspect(args.root, args.observations)
+        result = inspect(args.root, args.observations, drift_details=args.drift_details)
     except (ValueError, OSError, KeyError, TypeError) as exc:
         result = dict(diagnostic=True, status="BLOCKED", reason=str(exc))
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -309,6 +309,17 @@ def validate_tc(items, fp_ids):
     return items
 
 
+def load_tracking(path, empty_reason=None):
+    """Only a declared, physically empty inventory is eligible for diagnostic N/A."""
+    if empty_reason is not None:
+        if not isinstance(empty_reason, str) or not empty_reason.strip():
+            die('零埋点诊断须说明检索范围和原因')
+        if not path or not os.path.isfile(path) or os.path.getsize(path) != 0:
+            die('零埋点声明要求提供实际的零字节 TRK 文件')
+        return []
+    return load_jsonl(path, 'TRK 埋点清单')
+
+
 def validate_trk(items):
     for x in items:
         if x.get('status') not in TRK_STATUSES:
@@ -937,8 +948,8 @@ def compute(fp, tc, trk, min_conf=0.85, boot=2000):
     miss = len(trk) - ok - partt
     trk_out = {
         'denominator': len(trk), 'equivalent': ok, 'partial': partt, 'missing': miss,
-        'ratioStrict': r5(ok / len(trk)),
-        'ratioLoose': r5((ok + 0.5 * partt) / len(trk)),
+        'ratioStrict': r5(ok / len(trk)) if trk else None,
+        'ratioLoose': r5((ok + 0.5 * partt) / len(trk)) if trk else None,
         'note': '分母=存量抽取+人工输入的埋点总数；三维度判定：①调用发生 ②标识一致'
                 '（eventId/SPM）③参数一致（键集+取值来源）；作为行为等价的一类',
     }
@@ -1070,7 +1081,7 @@ def resolve_code_graph(me):
     return out
 
 
-def build_metric_ledger(fp, tc, trk):
+def build_metric_ledger(fp, tc, trk, *, empty_tracking_reason=None):
     """把「计算同一指标时采样到的统计列表」固化为可复核台账。
 
     只记录身份与状态投影（不含置信度/证据等易变字段），因此同一批统计列表
@@ -1121,7 +1132,7 @@ def build_metric_ledger(fp, tc, trk):
 
     def metric(value, den_ids, num_ids=None, weighted=None, extra=None):
         row = {
-            'value': r5(value),
+            'value': r5(value) if den_ids else None,
             'denominatorCount': len(den_ids),
             'denominatorIdsSha256': _sha(sorted(den_ids)),
             'numeratorIdsSha256': _sha(sorted(num_ids)) if num_ids is not None else None,
@@ -1192,6 +1203,10 @@ def build_metric_ledger(fp, tc, trk):
                  for k in TC_RESULTS if any(x.get('result') == k for x in derived)}.items())),
         },
     }
+    if empty_tracking_reason is not None:
+        if trk or not isinstance(empty_tracking_reason, str) or not empty_tracking_reason.strip():
+            die('台账的零埋点声明与输入不符')
+        ledger['kinds']['trk']['emptyTrackingReason'] = empty_tracking_reason
     ledger['ledgerDigest'] = _sha(ledger)
     return ledger
 
@@ -1475,6 +1490,11 @@ def pct(value):
     return 'N/A' if value is None else f'{value:.1%}'
 
 
+def _script_json(value):
+    # Embedded JSON must remain a single script data block for arbitrary labels.
+    return json.dumps(value, ensure_ascii=False).replace('<', r'\u003c')
+
+
 def build_report(m, meta):
     cov, eq, trk = m['featureCoverage'], m['behaviorEquivalence'], m['trackingParity']
     conf = m.get('confidence') or {}
@@ -1558,9 +1578,11 @@ def build_report(m, meta):
 
     all_scope = (f" · 全量口径 {pct(eq['ratioAllScope'])}（÷{len(m['tc'])}）"
                  if eq['denominator'] else ' · 无完成用例，无法判断行为等价性')
+    absence = meas.get('emptyTrackingReason')
+    tracking_note = (' · ' + esc_h(absence)) if absence else ''
     method_sec = f"""<div class="kv"><span>功能覆盖率</span><b>{pct(cov['ratioStrict'])}</b>（严格） · {pct(cov['ratioLoose'])}（宽松=部分×0.5） · {pct(cov['ratioStrictExPlatform'])}（排除平台特例）</div>
 <div class="kv"><span>行为等价率</span><b>{pct(eq['ratio'])}</b>（分母=完成用例 {eq['denominator']}）{all_scope}</div>
-<div class="kv"><span>埋点准确率</span><b>{pct(trk['ratioStrict'])}</b>（严格） · {pct(trk['ratioLoose'])}（宽松=部分一致×0.5）</div>
+<div class="kv"><span>埋点准确率</span><b>{pct(trk['ratioStrict'])}</b>（严格） · {pct(trk['ratioLoose'])}（宽松=部分一致×0.5）{tracking_note}</div>
 <div class="kv"><span>状态分布</span><b>FP</b> 完全 {cov['full']} / 部分 {cov['part']} / 未迁移 {cov['none']}（平台特例+场景消解 {cov['nonePlatformOrDissolved']}，功能缺口 {cov['noneGap']}）&nbsp;·&nbsp;<b>TC</b> 通过 {eq['equivalent']} / 不一致 {eq['denominator'] - eq['equivalent']} / 阻塞 {eq['blocked']} / 待判定 {eq['pendingJudgment']}&nbsp;·&nbsp;<b>TRK</b> 一致 {trk['equivalent']} / 部分 {trk['partial']} / 缺失 {trk['missing']}</div>
 <div class="note"><b>诚实声明：</b>「已实现且可达」= 代码存在（grep/行号核实）+ 入口可达（非死代码）+ 可触发（行为规格链路闭环），
 三项均为<b>语义级判定</b>；本报告不冒充双端运行时回放结论，运行时验证可复用回放链路另行执行。
@@ -1646,7 +1668,7 @@ def build_report(m, meta):
                        f' · <b style="color:var(--acc)">' +
                        (pct(e.get('full', 0) / total) if 'full' in segs else
                         pct(e.get('pass', 0) / (e.get('pass', 0) + e.get('fail', 0))) if e.get('pass', 0) + e.get('fail', 0) else
-                        pct(e.get('ok', 0) / total)) + '</b></div></div>')
+                        pct(e.get('ok', 0) / total) if 'ok' in segs else 'N/A') + '</b></div></div>')
         return ''.join(out)
 
     dist = ('<h3>功能点 · 模块分布</h3><div class="legend">' +
@@ -1854,13 +1876,12 @@ def build_report(m, meta):
             .replace('__PASS__', str(eq['equivalent'])).replace('__FAIL__', str(eq['denominator'] - eq['equivalent']))
             .replace('__BLOCK__', str(eq['blocked'])).replace('__PEND__', str(eq['pendingJudgment']))
             .replace('__AUTO__', str(eq['autoDerived']))
-            .replace('__METRICS__', json.dumps({'featureCoverage': cov, 'behaviorEquivalence': eq,
+            .replace('__METRICS__', _script_json({'featureCoverage': cov, 'behaviorEquivalence': eq,
                                                 'trackingParity': trk, 'confidence': conf,
-                                                'formulaVersion': mv, 'measurement': meas},
-                                               ensure_ascii=False))
-            .replace('__FP_JSON__', json.dumps(m['fp'], ensure_ascii=False))
-            .replace('__TC_JSON__', json.dumps(m['tc'], ensure_ascii=False))
-            .replace('__TRK_JSON__', json.dumps(m['trk'], ensure_ascii=False))
+                                                'formulaVersion': mv, 'measurement': meas}))
+            .replace('__FP_JSON__', _script_json(m['fp']))
+            .replace('__TC_JSON__', _script_json(m['tc']))
+            .replace('__TRK_JSON__', _script_json(m['trk']))
             .replace('__FP_LBL__', json.dumps(FP_STATUS_LABEL, ensure_ascii=False))
             .replace('__TC_LBL__', json.dumps(TC_RESULT_LABEL, ensure_ascii=False))
             .replace('__TRK_LBL__', json.dumps(TRK_STATUS_LABEL, ensure_ascii=False))
@@ -1965,13 +1986,19 @@ def run_eval(cfg_block, out_root, run_id, cli_overrides):
     fp_path, tc_path, trk_path = me.get('fp'), me.get('tc'), me.get('trk')
     fp = validate_fp(load_jsonl(fp_path, 'FP 功能点清单'))
     tc = validate_tc(load_jsonl(tc_path, 'TC 用例库'), {x['id'] for x in fp})
-    trk = validate_trk(load_jsonl(trk_path, 'TRK 埋点清单'))
 
     # ── 严格默认前置：默认 acceptance；diagnostic 必须显式声明 ──────────────
     mode = str(mc.get('mode') or DEFAULT_MODE).lower()
     if mode not in ('diagnostic',) + STRICT_MODES:
         die(f'measurement.mode 非法: {mode!r}（允许 diagnostic/release/acceptance）')
     strict = mode in STRICT_MODES
+    empty_reason = mc.get('emptyTrackingReason')
+    declared_zero = type(mc.get('expectedTrk')) is int and mc['expectedTrk'] == 0
+    if 'emptyTrackingReason' in mc and (strict or empty_reason is None or not declared_zero):
+        die('emptyTrackingReason 仅用于 mode=diagnostic 且 expectedTrk=0 的零埋点诊断')
+    trk = validate_trk(load_tracking(trk_path, empty_reason))
+    if declared_zero and trk:
+        die('expectedTrk=0 与非空 TRK 清单冲突')
     multi_run = multi_run_contract(mc, fp, tc, trk)
     strict_gaps = []
     if _flag(mc, 'requireLock', True) and not mc.get('lock'):
@@ -2021,6 +2048,9 @@ def run_eval(cfg_block, out_root, run_id, cli_overrides):
         'extractionGate': None,
     }
     soft_issues = []          # 诊断模式下本应 fail-closed 的前置问题（进 qualityReasons）
+    if not trk:
+        measurement['emptyTrackingReason'] = empty_reason
+        soft_issues.append('埋点准确率 N/A，范围内未识别到点位：' + empty_reason)
     lock_path = mc.get('lock')
     if lock_path:
         if ML is None:
@@ -2028,6 +2058,9 @@ def run_eval(cfg_block, out_root, run_id, cli_overrides):
         if not os.path.exists(lock_path):
             die(f'测量锁不存在: {lock_path}')
         lock = json.load(open(lock_path, encoding='utf-8'))
+        locked_reason = ((lock.get('inputs') or {}).get('trk') or {}).get('emptyTrackingReason')
+        if locked_reason != empty_reason:
+            die('零埋点声明与测量锁不一致，须核对原始清单和检索范围')
         lv = ML.verify_lock(lock, fp_path, tc_path, trk_path,
                             config=mc.get('config') or me.get('_configPath'),
                             evidence_snapshot=mc.get('evidenceSnapshot'),
@@ -2214,7 +2247,7 @@ def run_eval(cfg_block, out_root, run_id, cli_overrides):
     measurement['sampling'] = sampling
 
     # 指标台账：固化「计算同一指标时采样到的统计列表」，供独立复算逐位核对
-    ledger = build_metric_ledger(fp, tc, trk)
+    ledger = build_metric_ledger(fp, tc, trk, empty_tracking_reason=empty_reason)
     ledger_path = os.path.join(out_root, 'functional', 'metric-ledger.json')
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
     json.dump(ledger, open(ledger_path, 'w'), ensure_ascii=False, indent=1)
@@ -2536,7 +2569,7 @@ def run_eval(cfg_block, out_root, run_id, cli_overrides):
         inputs = {}
         for kind, path in (('fp', fp_path), ('tc', tc_path), ('trk', trk_path)):
             if path:
-                inputs[kind] = ML.summarize_input(path, kind)
+                inputs[kind] = ML.summarize_input(path, kind, empty_tracking=not trk and kind == 'trk')
         if code_graph:
             for side in ('source', 'target'):
                 v = code_graph.get(side) or {}

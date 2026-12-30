@@ -57,9 +57,10 @@ def _rows(path, what):
     return FME.load_jsonl(path, what)
 
 
-def build(fp_path, tc_path, trk_path):
+def build(fp_path, tc_path, trk_path, *, empty_tracking_reason=None):
     return FME.build_metric_ledger(
-        _rows(fp_path, 'FP'), _rows(tc_path, 'TC'), _rows(trk_path, 'TRK'))
+        _rows(fp_path, 'FP'), _rows(tc_path, 'TC'), FME.load_tracking(trk_path, empty_tracking_reason),
+        empty_tracking_reason=empty_tracking_reason)
 
 
 def _write(path, obj):
@@ -69,8 +70,11 @@ def _write(path, obj):
 
 
 def verify(ledger, fp_path, tc_path, trk_path, report=None):
-    fresh = build(fp_path, tc_path, trk_path)
+    reason = ledger.get('kinds', {}).get('trk', {}).get('emptyTrackingReason')
+    fresh = build(fp_path, tc_path, trk_path, empty_tracking_reason=reason)
     drifts = []
+    if FME._sha({k: v for k, v in ledger.items() if k != 'ledgerDigest'}) != ledger.get('ledgerDigest'):
+        drifts.append({'check': 'LEDGER_CONTENT'})
     if fresh['ledgerDigest'] != ledger.get('ledgerDigest'):
         drifts.append({'check': 'LEDGER_DIGEST',
                        'expected': ledger.get('ledgerDigest'),
@@ -106,23 +110,29 @@ def verify(ledger, fp_path, tc_path, trk_path, report=None):
 def _report_parity(ledger, rep):
     """台账重算值 vs 已发布报告值（证明发布数字可被独立复算）。"""
     mapping = {
-        'coverageStrict': (('featureCoverage', 'ratioStrict'),),
-        'coverageLoose': (('featureCoverage', 'ratioLoose'),),
-        'coverageStrictExPlatform': (('featureCoverage', 'ratioStrictExPlatform'),),
-        'behaviorEquivalence': (('behaviorEquivalence', 'ratio'),),
-        'trackingStrict': (('trackingParity', 'ratioStrict'),),
-        'trackingLoose': (('trackingParity', 'ratioLoose'),),
+        'coverageStrict': ('featureCoverage', 'ratioStrict'),
+        'coverageLoose': ('featureCoverage', 'ratioLoose'),
+        'coverageStrictExPlatform': ('featureCoverage', 'ratioStrictExPlatform'),
+        'behaviorEquivalence': ('behaviorEquivalence', 'ratio'),
+        'trackingStrict': ('trackingParity', 'ratioStrict'),
+        'trackingLoose': ('trackingParity', 'ratioLoose'),
     }
     bad = []
-    for metric, paths in mapping.items():
-        node = rep
-        for p in paths[0]:
-            node = (node or {}).get(p) if isinstance(node, dict) else None
-        want = (ledger.get('metrics') or {}).get(metric, {}).get('value')
-        if want is None or node is None:
-            continue
-        if abs(float(want) - float(node)) > 1e-9:
+    for metric, (section, field) in mapping.items():
+        group = rep.get(section) or {}
+        node = group.get(field)
+        want = ledger['metrics'][metric]['value']
+        equal = (node is None if want is None else
+                 type(node) in (int, float) and abs(want - node) <= 1e-9)
+        if field not in group or not equal:
             bad.append({'metric': metric, 'ledger': want, 'report': node})
+    reason = ledger['kinds']['trk'].get('emptyTrackingReason')
+    if reason is not None:
+        measurement = rep.get('measurement') or {}
+        denominator = (rep.get('trackingParity') or {}).get('denominator')
+        if (type(denominator) is not int or denominator != 0 or measurement.get('quality') != 'diagnostic'
+                or measurement.get('emptyTrackingReason') != reason):
+            bad.append({'metric': 'trackingParity', 'ledger': reason, 'report': '零分母或诊断声明不一致'})
     return {'ok': not bad, 'mismatches': bad,
             'note': '台账按 fp/tc/trk 输入重算；报告按 P3 汇聚口径发布，二者应逐位相等'}
 
@@ -158,8 +168,13 @@ def diff(a, b, labels=('a', 'b')):
                        'sameFeatureKeySet': (ka.get('featureKeySetSha256')
                                              == kb.get('featureKeySetSha256')),
                        'sameStatusCounts': ka.get('statusCounts') == kb.get('statusCounts')}
+    reasons = [((doc.get('kinds') or {}).get('trk') or {}).get('emptyTrackingReason')
+               for doc in (a, b)]
+    same_scope = reasons[0] == reasons[1]
+    if 'trk' in kinds and any(reasons):
+        kinds['trk']['sameEmptyTrackingReason'] = same_scope
     verdict = ('SAME_METRIC_INPUTS'
-               if all(r['verdict'] == 'LIST_IDENTICAL' for r in out)
+               if same_scope and all(r['verdict'] == 'LIST_IDENTICAL' for r in out)
                else 'METRIC_INPUTS_DRIFT')
     return {'a': labels[0], 'b': labels[1], 'verdict': verdict,
             'kinds': kinds, 'metrics': out,
@@ -260,6 +275,7 @@ def main():
     b.add_argument('--fp', required=True)
     b.add_argument('--tc', required=True)
     b.add_argument('--trk', required=True)
+    b.add_argument('--empty-tracking-reason', help='仅诊断，须提供零字节 TRK 文件并说明检索范围和原因')
     b.add_argument('--out', required=True)
     v = sub.add_parser('verify', help='从输入重算并核对台账/报告')
     v.add_argument('--ledger')
@@ -280,7 +296,7 @@ def main():
         return 0
 
     if a.cmd == 'build':
-        led = build(a.fp, a.tc, a.trk)
+        led = build(a.fp, a.tc, a.trk, empty_tracking_reason=a.empty_tracking_reason)
         _write(a.out, led)
         log(f"台账 {a.out} · digest={led['ledgerDigest'][:16]}… · "
             f"FP {led['kinds']['fp']['count']} / TC {led['kinds']['tc']['count']} / "

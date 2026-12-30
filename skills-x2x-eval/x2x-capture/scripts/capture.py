@@ -204,11 +204,14 @@ class Device:
                 avd_started = False
                 self.foreground()
                 require(raw.is_file() and raw.stat().st_size > 0, 'AVD 录屏未落盘')
-                subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(raw),
-                                '-map', '0:v:0', '-an', '-fps_mode', 'passthrough', '-c:v', 'libx264',
-                                '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p',
-                                '-movflags', '+faststart', str(out / (state + '.mp4'))],
-                               timeout=240, check=True)
+                cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(raw),
+                       '-map', '0:v:0', '-an', '-fps_mode', 'passthrough', '-c:v', 'libx264',
+                       '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p',
+                       '-movflags', '+faststart', str(out / (state + '.mp4'))]
+                transcode = subprocess.run(cmd, timeout=240, stderr=subprocess.PIPE)
+                if transcode.returncode:
+                    detail = transcode.stderr.decode(errors='replace').strip()[-300:]
+                    raise ValueError(f'AVD WebM 转码失败 (ffmpeg {transcode.returncode}): {detail}')
                 metadata = dict(videoBackend='avd', rawSha256=hashlib.sha256(raw.read_bytes()).hexdigest())
             if recorder:
                 require(not commands or recorder.poll() is None, '录屏未覆盖完整交互')
