@@ -36,6 +36,8 @@
 
 新增取证可参考 [capture.example.json](capture.example.json)。仅在 `ui` 或 `full` 范围显式设置 `capture.enabled=true` 和 `capture.hook` 后，评估端主动发起截图、交互后截图、录屏和 DOM 请求。值为 `x2x-capture` 或可信 Python 文件路径。每端独立配置 `device`、`environment` 和可选的 `captureHook`。详见[请求、回执与校验规则](../references/capture-hook.md)。
 
+Hook 采集可选 `capture.parallelEnds` 布尔值，默认 false。启用时按端声明独占且不重复的设备标识，两个端的环境不应共享同一 AVD。详见[双端并行与补采](../references/capture-hook.md#双端并行与补采)。
+
 [引导与翻页](../references/capture-hook.md#引导与翻页)使用 `stateMatrix[].behaviorClass`（`carousel`、`pager`、`onboarding`），声明 `interactions[].atMs` 与状态级 `capture.video`、`capture.seconds`。多步分页在采集前配置 `normalization.gestureTitleRegions.<state>`，值为相对评估画面的标题区域，例如 `{"rectFormat":"xywh","unit":"ratio","bounds":[0.1,0.38,0.8,0.09]}`。此配置入口的旧裸数组按左、上、右、下读取。
 
 `capture.enabled` 控制外部采集，`video.enabled` 和 `dom.enabled` 是其下的独立开关。启用时提供 `capture.viewport`、采集器和对应端设备标识。`capture.dom` 下的 `sourceFormat`、`targetFormat` 独立选择格式，`sourceTree`、`targetTree` 均支持带 `{state}` 的文件模板。没有设备时可直接提供两端已采集的状态产物；若上游迁移产物已按统一坐标空间预裁剪，应在 `<state>.capture.json`（或 manifest / evidence）中声明标准 `captureSpace` 对象，确保双端同为 `full-screen` 或同为 `app-content`（模式不一致时门禁判 `CAPTURE_SPACE_MISMATCH`，双端均为预裁剪 `app-content` 时自动跳过 `content_band` 防止与 `pageCrop` 重复裁剪）：

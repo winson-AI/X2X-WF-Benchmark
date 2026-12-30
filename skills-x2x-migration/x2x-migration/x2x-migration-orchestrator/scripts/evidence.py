@@ -449,10 +449,13 @@ def _slice_trees(root, spec, row, used):
     return trees.get("beforeTree"), trees.get("afterTree", trees.get("tree"))
 
 
-def _slice_context(root, spec, side, row):
+def _slice_context(root, spec, side, row, artifacts=None):
     if not requires_build(spec, side):
         return None
-    gov.artifact(root, row["build"])
+    if artifacts is None:
+        gov.artifact(root, row["build"])
+    else:
+        artifacts.check(row["build"])
     return context(spec, side, row["verificationId"], row["build"]["sha256"])
 
 
@@ -462,7 +465,7 @@ def resolve_sources(root, spec, side, row):
     return observation_sources.resolve(root, spec, side, row, ctx)
 
 
-def prepare_observation(root, spec, side, row, used, *, folder=None, ctx=None, dispatches=None):
+def prepare_observation(root, spec, side, row, used, *, folder=None, ctx=None, dispatches=None, artifacts=None):
     """Check the original execution and sample before interpreting probe disagreements."""
     case_quality.observation(spec, row)
     inline = folder is not None
@@ -471,7 +474,7 @@ def prepare_observation(root, spec, side, row, used, *, folder=None, ctx=None, d
     if inline or "plannedCaseId" in spec or ("actionChecks" in spec and "actions" in row) or "runtimeSession" in spec:
         gov.require(gov.same(row["actions"], spec.get("actions", [])), "incomparable actions: " + spec["id"])
     if not inline:
-        ctx = _slice_context(root, spec, side, row)
+        ctx = _slice_context(root, spec, side, row, artifacts)
     row, _ = observation_sources.resolve(
         folder if inline else root, spec, side, row, ctx, inline=inline,
         claim=lambda path: claim_media(root, path, used))
@@ -725,7 +728,7 @@ def _planned_observations(root, spec, side, row, used, expected, results):
     return values, before, tree
 
 
-def _collect_sides(root, spec, pair, token, used, tracker, *, prior=None, baseline_request=None, guidance=None, source_claims=None):
+def _collect_sides(root, spec, pair, token, used, tracker, *, prior=None, baseline_request=None, guidance=None, source_claims=None, artifacts=None):
     results, trees, builds, agreements = {}, {}, {}, {}
     captures, fidelity, dispatches, transitions = {}, {}, {}, {}
     channels = media_channels(spec)
@@ -741,7 +744,7 @@ def _collect_sides(root, spec, pair, token, used, tracker, *, prior=None, baseli
             row = pair[side]
             gov.require(row["verificationId"] == token and row["side"] == side
                         and row["caseId"] == spec["id"], "stale or mismatched observation")
-            row, ctx, run = prepare_observation(root, spec, side, row, used, dispatches=dispatches)
+            row, ctx, run = prepare_observation(root, spec, side, row, used, dispatches=dispatches, artifacts=artifacts)
             if side in spec.get("buildGroups", {}):
                 builds[side] = build_groups.verify_binding(spec, row, ctx, run)
             if planned:
@@ -818,9 +821,9 @@ def source_baseline(root, spec, row, token, used, *, prior=None, request=None):
     return results["sourceChannels"]
 
 
-def _pair(root, spec, pair, token, used, tracker=None, *, guidance=None, source_claims=None):
+def _pair(root, spec, pair, token, used, tracker=None, *, guidance=None, source_claims=None, artifacts=None):
     gov.require(set(pair) == {"source", "target"}, "paired observations required")
-    results, trees, builds, agreements, captures, fidelity = _collect_sides(root, spec, pair, token, used, tracker, guidance=guidance, source_claims=source_claims)
+    results, trees, builds, agreements, captures, fidelity = _collect_sides(root, spec, pair, token, used, tracker, guidance=guidance, source_claims=source_claims, artifacts=artifacts)
     media_keys = media_channels(spec) & MEDIA_FILES
     planned = "plannedCaseId" in spec
     if fidelity:
@@ -837,7 +840,7 @@ def _pair(root, spec, pair, token, used, tracker=None, *, guidance=None, source_
     return results, builds, agreements
 
 
-def _series(root, plan, path, raw, token, used, tracker, samples=None):
+def _series(root, plan, path, raw, token, used, tracker, samples=None, artifacts=None):
     count = plan.get("targetSamples", 1)
     targets = stability.targets(raw, count)
     guidance = dom_knowledge.select(plan.get("planning", plan), path)
@@ -856,7 +859,7 @@ def _series(root, plan, path, raw, token, used, tracker, samples=None):
         claims = used - source_claims if source_claims else used
         try:
             results, builds, agreements = _pair(root, path, pair, token, claims, tracker, guidance=guidance,
-                                                source_claims=source_claims)
+                                                source_claims=source_claims, artifacts=artifacts)
         finally:
             if claims is not used:
                 used.update(claims)
@@ -911,6 +914,7 @@ def evaluate(root, plan, check, token, raw, used, tracker=None, *, samples=None)
     paths = {p["id"]: p for p in matching_paths(plan, check)}
     gov.require(set(raw) == paths.keys(), "missing or extraneous evidence paths")
     report = {}
+    artifacts = build_groups.BuildArtifacts(root)
     for pid, path in paths.items():
         try:
             scenario_inputs.validate(path, root)
@@ -918,7 +922,7 @@ def evaluate(root, plan, check, token, raw, used, tracker=None, *, samples=None)
             report[pid] = dict(route="DATA", reason=str(exc))
             continue
         try:
-            results, builds, agreements = _series(root, plan, path, raw[pid], token, used, tracker, samples)
+            results, builds, agreements = _series(root, plan, path, raw[pid], token, used, tracker, samples, artifacts)
             route = None
             if any(r["status"] == "BLOCKED" for r in results.values()):
                 route = "REVIEW" if results.get("interactions", {}).get("status") == "BLOCKED" else "TEST"
@@ -945,6 +949,7 @@ def evaluate(root, plan, check, token, raw, used, tracker=None, *, samples=None)
                     report[pid]["missingChannels"] = exc.channels
                 if exc.failures:
                     report[pid]["results"] = exc.failures
+    artifacts.finish()
     observation_sources.reconcile(report)
     build_groups.reconcile(report)
     return report

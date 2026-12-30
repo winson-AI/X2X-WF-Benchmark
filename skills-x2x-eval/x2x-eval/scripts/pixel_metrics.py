@@ -64,19 +64,42 @@ def load(path, w, h):
     return np.asarray(im, dtype=np.float64)
 
 
-def ssim(a, b):
-    """标准 SSIM（gaussian 13x13, sigma=1.5, K1=0.01, K2=0.03, L=255），灰度。"""
-    ga, gb = a.mean(axis=2), b.mean(axis=2)
+# Limit temporary arrays, not the measured area. Keep the final reduction in
+# row-major order so a score on an open threshold cannot move by rounding.
+_STRIP_PIXELS = 128 * 1024
+
+
+def _ssim_map(ga, gb):
     C1, C2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
     mu1, mu2 = gaussian_filter(ga, 1.5), gaussian_filter(gb, 1.5)
     mu1_sq, mu2_sq, mu12 = mu1 * mu1, mu2 * mu2, mu1 * mu2
     s11 = gaussian_filter(ga * ga, 1.5) - mu1_sq
     s22 = gaussian_filter(gb * gb, 1.5) - mu2_sq
     s12 = gaussian_filter(ga * gb, 1.5) - mu12
-    c = (slice(6, -6), slice(6, -6))  # 裁掉边缘（窗口不完整）
     num = (2 * mu12 + C1) * (2 * s12 + C2)
     den = (mu1_sq + mu2_sq + C1) * (s11 + s22 + C2)
-    value = float((num[c] / den[c]).mean())
+    return num[6:-6, 6:-6] / den[6:-6, 6:-6]
+
+
+def ssim(a, b):
+    """标准 SSIM（gaussian 13x13, sigma=1.5, K1=0.01, K2=0.03, L=255），灰度。"""
+    ga, gb = a.mean(axis=2), b.mean(axis=2)
+    h, w = ga.shape
+    if ga.size <= _STRIP_PIXELS or ga.shape != gb.shape or min(h, w) <= 12 or ga.dtype != gb.dtype:
+        scores = _ssim_map(ga, gb)
+    else:
+        # A 13x13 window without any differing input contributes exactly one.
+        # Include six pixels on each side of the output strip in the filters.
+        scores = np.ones((h - 12, w - 12), dtype=ga.dtype)
+        step = max(1, _STRIP_PIXELS // w)
+        for y in range(0, h - 12, step):
+            rows = slice(y, y + step + 12)
+            cols = np.flatnonzero((ga[rows] != gb[rows]).any(axis=0))
+            if cols.size:
+                left, right = max(0, cols[0] - 12), min(w, cols[-1] + 13)
+                scores[y:y + step, left:right - 12] = _ssim_map(
+                    ga[rows, left:right], gb[rows, left:right])
+    value = float(scores.mean())
     # Clamp only numerical noise in the estimator, never imported measurements.
     return max(-1., min(1., value)) if 1 < abs(value) <= 1 + 1e-12 else value
 
@@ -230,6 +253,27 @@ def _antialiased_vec(key1, lum1, key2, lum2, rows, cols, h, w):
     return out
 
 
+def _above_threshold(a, b, threshold):
+    Lr1, A1, B1 = _oklab(a)
+    Lr2, A2, B2 = _oklab(b)
+    dL, dA, dB = Lr1 - Lr2, A1 - A2, B1 - B2
+    return np.abs(dL) + np.sqrt(dA * dA + dB * dB) > threshold
+
+
+def _aa_count(a, b, rows, cols):
+    h, w = a.shape[:2]
+    key1, key2 = _rgb_key(a), _rgb_key(b)
+    lum1 = np.einsum('...c,c->...', a, _LUMA601)
+    lum2 = np.einsum('...c,c->...', b, _LUMA601)
+    count = 0
+    for s in range(0, len(rows), _AA_CHUNK):
+        r, c = rows[s:s + _AA_CHUNK], cols[s:s + _AA_CHUNK]
+        aa = (_antialiased_vec(key1, lum1, key2, lum2, r, c, h, w)
+              | _antialiased_vec(key2, lum2, key1, lum1, r, c, h, w))
+        count += int(aa.sum())
+    return count
+
+
 def pixelmatch_metrics(a, b, threshold=0.1):
     """PixelMatch 差异像素统计（OKLab HyAB 口径；a/b 为同尺寸不透明 RGB float 0-255）。
 
@@ -247,23 +291,35 @@ def pixelmatch_metrics(a, b, threshold=0.1):
     if np.array_equal(a, b):
         return {'diffPixels': 0, 'checkedPixels': checked, 'ratio': 0.0, 'aaIgnored': 0,
                 'threshold': threshold}
-    Lr1, A1, B1 = _oklab(a)
-    Lr2, A2, B2 = _oklab(b)
-    dL, dA, dB = Lr1 - Lr2, A1 - A2, B1 - B2
-    dist = np.abs(dL) + np.sqrt(dA * dA + dB * dB)
-    rows, cols = np.nonzero(dist > threshold)
-    aa_n = 0
-    if len(rows):
-        key1, key2 = _rgb_key(a), _rgb_key(b)
-        # Per-pixel contraction avoids spurious batched matmul warnings on RGB arrays.
-        lum1 = np.einsum('...c,c->...', a, _LUMA601)
-        lum2 = np.einsum('...c,c->...', b, _LUMA601)
-        for s in range(0, len(rows), _AA_CHUNK):   # 分块控制峰值内存（全差异大图可达百万级）
-            r_c, c_c = rows[s:s + _AA_CHUNK], cols[s:s + _AA_CHUNK]
-            aa = _antialiased_vec(key1, lum1, key2, lum2, r_c, c_c, h, w) \
-                | _antialiased_vec(key2, lum2, key1, lum1, r_c, c_c, h, w)
-            aa_n += int(aa.sum())
-    diff_n = int(len(rows) - aa_n)
+    # Only changed RGB triples can exceed a nonnegative distance threshold.
+    # Anti-alias checks still see both ORIGINAL images, including the two
+    # neighboring rows needed by the ramp and sibling tests across a strip.
+    step = max(1, _STRIP_PIXELS // w)
+    candidates = aa_n = 0
+    for y in range(0, h, step):
+        end = min(h, y + step)
+        x1, x2 = a[y:end], b[y:end]
+        changed = (x1[..., 0] != x2[..., 0])
+        for channel in (1, 2):
+            changed |= x1[..., channel] != x2[..., channel]
+        if threshold < 0:
+            changed.fill(True)
+        if not changed.any():
+            continue
+        if changed.sum() < changed.size // 2:
+            rows, cols = np.nonzero(changed)
+            above = _above_threshold(x1[rows, cols], x2[rows, cols], threshold)
+            rows, cols = rows[above], cols[above]
+        else:
+            rows, cols = np.nonzero(_above_threshold(x1, x2, threshold))
+        if not len(rows):
+            continue
+        candidates += len(rows)
+        top, bottom = max(0, y - 2), min(h, end + 2)
+        left, right = max(0, cols.min() - 2), min(w, cols.max() + 3)
+        aa_n += _aa_count(a[top:bottom, left:right], b[top:bottom, left:right],
+                          rows + (y - top), cols - left)
+    diff_n = candidates - aa_n
     return {'diffPixels': diff_n, 'checkedPixels': checked,
             'ratio': diff_n / checked,
             'aaIgnored': int(aa_n), 'threshold': threshold}

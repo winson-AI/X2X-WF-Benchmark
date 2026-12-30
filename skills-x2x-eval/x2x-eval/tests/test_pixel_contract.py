@@ -46,6 +46,40 @@ class PixelContractTest(unittest.TestCase):
                         stateMatrix=[dict(state='demo', kind='page', unit='page')])
         self.config.write_text(json.dumps(self.cfg))
 
+    def test_strip_boundaries_match_whole_frame(self):
+        rng = np.random.default_rng(25)
+        for shape in ((19, 31, 3), (91, 113, 3), (137, 73, 3)):
+            a = rng.integers(0, 256, shape).astype(np.float64)
+            for mode in ('equal', 'sparse', 'dense', 'edge'):
+                b = a.copy()
+                if mode == 'sparse':
+                    b[::7, ::5] = 255
+                elif mode == 'edge':
+                    b[[0, -1, 6, 7, 8], 0] = 0
+                    b[-1, -1] = 255
+                elif mode == 'dense':
+                    b[:] = 255 - a
+                expected = PM._ssim_map(a.mean(2), b.mean(2)).mean()
+                with patch.object(PM, '_STRIP_PIXELS', 7 * shape[1]):
+                    self.assertEqual(PM.ssim(a, b), expected)
+                    for threshold in (0, .1, .37):
+                        r, c = np.nonzero(PM._above_threshold(a, b, threshold))
+                        aa = PM._aa_count(a, b, r, c)
+                        result = PM.pixelmatch_metrics(a, b, threshold)
+                        self.assertEqual(result, dict(diffPixels=len(r) - aa, checkedPixels=a.size // 3,
+                            ratio=(len(r) - aa) / (a.size // 3), aaIgnored=aa, threshold=threshold))
+
+    def test_sparse_aa_has_two_rows_of_context(self):
+        a = np.zeros((30, 40, 3))
+        a[10] = 128
+        a[11:] = 255
+        b = a.copy()
+        b[10] = 0
+        with patch.object(PM, '_STRIP_PIXELS', 40):
+            result = PM.pixelmatch_metrics(a, b)
+        self.assertEqual(result['aaIgnored'], 40)
+        self.assertEqual(result['diffPixels'], 0)
+
     def test_channel_change_does_not_imply_perceptual_pixel_difference(self):
         a, b = [PM.load(path, 80, 96) for path in self.shots.values()]
         self.assertTrue(((b - a) == 1).all())

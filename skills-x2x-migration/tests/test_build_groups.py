@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from test_detached import get, put, sha
 import test_slice_evidence
@@ -32,6 +33,70 @@ class Builds(unittest.TestCase):
             rows[side] = dict(caseId=pid, side=side, verificationId=pid, consumedInput={},
                               runId=file.name, build=dict(path=file.name, sha256=sha(file)))
         return rows
+
+    def test_archive_deduplicates_builds_without_aliasing_live_file(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        product = self.root / 'live.bin'
+        product.write_bytes(b'binary')
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            refs = list(pool.map(lambda _: build_groups.archive_build(self.root, product), range(8)))
+        self.assertTrue(all(ref == refs[0] for ref in refs))
+        archived = gov.artifact(self.root, refs[0])
+        self.assertEqual(list(archived.parent.iterdir()), [archived])
+        product.write_bytes(b'new')
+        self.assertEqual(archived.read_bytes(), b'binary')
+        self.assertNotEqual(build_groups.archive_build(self.root, product), refs[0])
+        archived.write_bytes(b'corrupt')
+        product.write_bytes(b'binary')
+        with self.assertRaises(ValueError):
+            build_groups.archive_build(self.root, product)
+        self.assertEqual(archived.read_bytes(), b'corrupt')
+
+    def test_shared_build_read_scope_and_sample_ownership(self):
+        paths = self.paths + [dict(self.paths[0], id='third')]
+        check = dict(kind='runtime', target='cli', acceptanceIds=['load', 'submit'],
+                     acceptanceCheckIds=['execute'])
+        rows = {p['id']: self.raw(p, 'binary') for p in paths}
+        for pair in rows.values():
+            for side, row in pair.items():
+                row['verificationId'] = 'bound'
+                row['build'] = rows['load'][side]['build']
+        with patch.object(gov, 'sha', wraps=gov.sha) as hashes:
+            for n in (1, 2):
+                report = evidence.evaluate(self.root, dict(paths=paths), check, 'bound', rows, set())
+                self.assertTrue(all(not v['route'] for v in report.values()), report)
+                self.assertEqual(hashes.call_count, n * 4)
+        rows['third']['target']['runId'] = rows['load']['target']['runId']
+        result = evidence.evaluate(self.root, dict(paths=paths), check, 'bound', rows, set())
+        self.assertIsNotNone(result['third']['route'])
+
+    def test_shared_build_checks_each_reference_and_rehashes(self):
+        path = self.root / 'shared'
+        path.write_bytes(b'abc')
+        ref = dict(path=path.name, sha256=sha(path))
+        artifacts = build_groups.BuildArtifacts(self.root)
+        artifacts.check(ref)
+        with self.assertRaises(ValueError):
+            artifacts.check(dict(ref, sha256='0' * 64))
+        with self.assertRaises(ValueError):
+            artifacts.check(dict(ref, path='../shared'))
+        artifacts.check(ref)
+        path.write_bytes(b'def')
+        with self.assertRaises(ValueError):
+            artifacts.check(ref)
+        with self.assertRaises(ValueError):
+            artifacts.finish()
+        again = build_groups.BuildArtifacts(self.root)
+        with self.assertRaises(ValueError):
+            again.check(ref)
+        ref['sha256'] = sha(path)
+        again.check(ref)
+        again.check(ref)
+        path.rename(self.root / 'moved')
+        path.symlink_to(self.root / 'moved')
+        with self.assertRaises(ValueError):
+            again.finish()
 
     def document(self, stamps):
         rows, checks = [], []

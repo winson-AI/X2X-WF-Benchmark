@@ -1,7 +1,70 @@
 """在同一次验证中，分端核对同一交付组的实测构建与审计产物。"""
 from collections import defaultdict
+import os
+from pathlib import Path
+import shutil
+import tempfile
 
 import governance as gov
+
+
+def archive_build(root, product):
+    """Store build bytes once per artifact root. Never link the writable input."""
+    product = Path(product)
+    gov.require(product.is_file() and not product.is_symlink() and product.stat().st_size,
+                "expected non-empty regular build file")
+    stamp = gov.sha(product)
+    ref = dict(path="build-artifacts/" + stamp, sha256=stamp)
+    dest = gov.local(root, ref["path"])
+    if not dest.exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            copied = Path(tmp) / "copy"
+            shutil.copyfile(product, copied)
+            gov.require(gov.sha(copied) == stamp, "build changed during copy")
+            try:
+                os.link(copied, dest)  # Atomic publish without overwriting another writer.
+            except FileExistsError:
+                pass
+    gov.artifact(root, ref)
+    return ref
+
+
+class BuildArtifacts:
+    """Deduplicate reads of a shared build within ONE verification command.
+
+    Resolve every reference, including repeated ones. Never cache observations,
+    negative results or a digest across commands. Rehash shared inputs on exit.
+    """
+    def __init__(self, root):
+        self.root = root
+        self._checked = {}
+        self._shared = set()
+
+    @staticmethod
+    def _identity(path):
+        st = path.stat()
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+    def check(self, ref):
+        gov.require(isinstance(ref, dict), "missing artifact reference")
+        path = gov.local(self.root, ref.get("path"))
+        gov.require(path.is_file(), "invalid raw evidence: " + ref["path"])
+        stamp = self._identity(path)
+        if path not in self._checked:
+            gov.artifact(self.root, ref)
+            gov.require(stamp == self._identity(path), "build changed during verification")
+            self._checked[path] = (stamp, ref["sha256"])
+        else:
+            self._shared.add(path)
+            gov.require(self._checked[path] == (stamp, ref.get("sha256")),
+                        "invalid raw evidence: " + ref["path"])
+
+    def finish(self):
+        for path in sorted(self._shared):
+            stamp, digest = self._checked[path]
+            gov.artifact(self.root, dict(path=path.relative_to(self.root.resolve()).as_posix(), sha256=digest))
+            gov.require(stamp == self._identity(path), "build changed during verification")
 
 
 def validate(spec):

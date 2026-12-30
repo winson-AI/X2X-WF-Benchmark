@@ -116,6 +116,24 @@ def timeline_advisories(req):
     return advisories
 
 
+def _check_parallel(jobs):
+    devices, names = set(), set()
+    for job in jobs:
+        req = job['prepare']
+        serial = req.get('device')
+        if not isinstance(serial, str) or not serial.strip() or serial.strip() != serial or serial in devices:
+            raise ValueError('parallelEnds 需要双端独占且不同的设备序列号')
+        devices.add(serial)
+        avd = req.get('environment', {}).get('avd', {})
+        if not isinstance(avd, dict) or not isinstance(avd.get('name', ''), str):
+            raise ValueError('无效 AVD 配置')
+        name = avd.get('name', '').strip()
+        if name:
+            if name in names:
+                raise ValueError('parallelEnds 不可共用同一 AVD')
+            names.add(name)
+
+
 def plan(cfg, config, ends=('source', 'target'), states=None, resolve_tools=True):
     """No output creation, device access, or external code execution."""
     cap = cfg.get('capture') or {}
@@ -130,6 +148,9 @@ def plan(cfg, config, ends=('source', 'target'), states=None, resolve_tools=True
         options = cap.get(channel, {})
         if not isinstance(options, dict) or not isinstance(options.get('enabled', False), bool):
             raise ValueError(f'capture.{channel} 需要对象和布尔开关')
+    parallel = cap.get('parallelEnds', False)
+    if not isinstance(parallel, bool):
+        raise ValueError('capture.parallelEnds 应为布尔值')
     base = Path(config).resolve().parent
     matrix = {}
     for item in cfg['stateMatrix']:
@@ -153,6 +174,8 @@ def plan(cfg, config, ends=('source', 'target'), states=None, resolve_tools=True
             raise ValueError(f'{end} 的 environment 应为对象')
         common = dict(protocol=PROTOCOL, runId=run['id'], end=end, device=spec.get('device'), hook=hook,
                       environment=env, configDir=str(base), adbPath=cfg.get('adbPath', 'adb'))
+        if parallel:
+            common['parallelEnds'] = True
         requests = []
         for key, item in matrix.items():
             if states is not None and key not in states:
@@ -213,6 +236,8 @@ def plan(cfg, config, ends=('source', 'target'), states=None, resolve_tools=True
             and len({req['environment'].get('videoBackend', 'screenrecord')
                      for job in jobs for req in job['requests'] if 'video' in req['channels']}) > 1):
         raise ValueError('同一对录屏必须使用相同 videoBackend，请双端一起切换并复采')
+    if parallel:
+        _check_parallel(jobs)
     return jobs
 
 
@@ -406,8 +431,54 @@ def _publish_capture(staging, folder, state, files, raw, archive):
         raise
 
 
+def recovery_plan(jobs, root):
+    """Inspect both receipts without executing hooks. No joining across runs."""
+    if len(jobs) != 2 or {job['prepare']['end'] for job in jobs} != {'source', 'target'}:
+        raise ValueError('补采计划需要双端完整配置')
+    requests = [job['requests'] for job in jobs]
+    if not requests[0] or [(r['state'], r['runId']) for r in requests[0]] != [
+            (r['state'], r['runId']) for r in requests[1]]:
+        raise ValueError('双端补采清单不一致')
+    result = dict(runId=jobs[0]['prepare']['runId'], verifiedPairs=[], incompletePairs=[], review=[])
+    for pair in zip(*requests):
+        state = pair[0]['state']
+        missing, issues = [], {}
+        for job, req in zip(jobs, pair):
+            side = req['end']
+            folder = Path(root) / side
+            receipt = folder / (state + '.capture.json')
+            try:
+                if folder.is_symlink() or receipt.is_symlink():
+                    raise ValueError('采集路径无效')
+                if not receipt.exists():
+                    if any((folder / (state + ext)).exists() or (folder / (state + ext)).is_symlink()
+                           for ext in (*SUFFIX.values(), '.webm')):
+                        raise ValueError('缺失回执，存在未绑定原件')
+                    missing.append(side)
+                    continue
+                data = load_evidence(receipt.read_text(encoding='utf-8'))
+                if (not isinstance(data, dict) or data.get('protocol') != PROTOCOL
+                        or data.get('requestSha256') != fingerprint(req)
+                        or any(data.get(k) != req[k] for k in ('runId', 'end', 'state', 'device', 'channels'))):
+                    raise ValueError('回执与当前请求不匹配')
+                if data.get('status') == 'FAILED':
+                    missing.append(side)
+                    continue
+                if not data.get('requestId'):
+                    raise ValueError('缺少采集请求标识')
+                verify([dict(job, requests=[req])], root)
+            except (ValueError, KeyError, TypeError, OSError, SyntaxError) as exc:
+                issues[side] = str(exc)
+        if issues:
+            result['review'].append(dict(state=state, issues=issues, incomplete=missing))
+        elif missing:
+            result['incompletePairs'].append(dict(state=state, incomplete=missing))
+        else:
+            result['verifiedPairs'].append(state)
+    return result
+
+
 def execute(jobs, root):
-    import capture_lib as C
     root = Path(root)
     if any('video' in req['channels'] for job in jobs for req in job['requests']):
         if not _find_bin('ffprobe'):
@@ -417,8 +488,24 @@ def execute(jobs, root):
         for req in job['requests']:
             folder = root / req['end']
             for suffix in (*SUFFIX.values(), '.capture.json', '.webm'):
-                if (folder / (req['state'] + suffix)).exists():
+                path = folder / (req['state'] + suffix)
+                if path.exists() or path.is_symlink():
                     raise ValueError(f"{req['end']}/{req['state']} 已有证据，请使用新输出目录")
+    if len(jobs) == 2 and all(j['prepare'].get('parallelEnds') for j in jobs):
+        from concurrent.futures import ThreadPoolExecutor
+        _check_parallel(jobs)
+        if any((root / j['prepare']['end']).is_symlink() for j in jobs):
+            raise ValueError('并行采集需要独立输出目录')
+        # Each worker owns one device and one directory. Do not cancel the
+        # other writer on failure, or change the order within a device.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda job: _execute_serial([job], root), jobs))
+        return max(results)
+    return _execute_serial(jobs, root)
+
+
+def _execute_serial(jobs, root):
+    import capture_lib as C
     failures = 0
     for job in jobs:
         end = job['prepare']['end']

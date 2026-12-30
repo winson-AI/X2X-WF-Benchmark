@@ -53,6 +53,8 @@ python3 scripts/preflight.py --config eval-config.json --inputs-only --stage off
 
 新增取证时，先根据评估要求确定状态、操作、视口和证据通道，生成[采集请求](references/capture-hook.md)。用 `eval_driver.py --config eval-config.json --plan` 核对设备与操作，随后由同包的 `x2x-capture` 或已配置的自定义 Hook 负责环境准备和采集。仅在获授权的设备与应用副本上执行。既有证据复核跳过 Hook。采集成功后仍需核验绑定、渲染及可比性。
 
+双端资源独立、互不影响且无需等待源端生成输入时，可按[双端并行与补采](references/capture-hook.md#双端并行与补采)设置 `capture.parallelEnds=true`。中断时先运行 `eval_driver.py --config "$CFG" --recovery-plan`，保留完整配对和所有失败原件。仅对允许单独复测的缺证状态安排新采样。
+
 1. **确定分母**。收集两端组件、组合、页面、交互行为、影响范围与代码锚。记录拆分、合并、内联、缺失和允许差异。用 `ui_analysis_gate.py` 检查[分析摘要](references/ui-analysis-precondition.md)。
 2. **确定可比条件**。核对[改动边界](references/ui-comparison-boundaries.md)、[同源数据](references/data-contract.md)、[视口和起点](references/start-alignment.md)。组件、组合、页面分别计算。上下文依赖导致无法隔离时按[升层规则](references/unit-escalation-triggers.md)记录原因。
 3. **取得证据**。上游已交付双端证据时按[跨技能交付契约](references/cross-skill-handoff.md)核验并导入，使用返回的评估目录。带有冻结指标计划时按[三维指标对账](references/metric-plan.md)复测并保留缺测原因。按[行为分类](references/interaction-behavior-taxonomy.md)选择截图、树、事件、视频或日志。需要实拍时使用[采集准备](references/live-capture-preparation.md)。证据必须绑定相同状态与输入。缺少运行时证据时只能交付静态诊断。引导、分页、轮播和往返交互要预先列出实际手势，按[交互录屏协议](references/capture-hook.md#引导与翻页)录制双端全过程。逐页往返，单独验证入口按钮。多步分页预先标定双端共用的标题区域。单对录屏使用同一录制方式，短片缺帧时两端一起切换并复采。
@@ -66,6 +68,8 @@ python3 scripts/preflight.py --config eval-config.json --inputs-only --stage off
 - 每次复采单独留档。优先用同一份证据按两个版本复算，明确分数变化来自规则还是实现。禁止跨版本混算、择高分或将 UI 诊断当作功能验收。
 
 ## 4. 功能评估
+
+先完成协议要求的独立源端抽取和冻结。仅在源端版本、文件、输入、协议与分母未变且契约允许时，核验摘要后沿用源端清单和图谱。目标变更后重新核验受影响的证据与判定。安排额外的完整盲复判前，先确认候选通过必要回放并已备齐实测材料。不得沿用旧目标投票，不得减少协议要求的轮次和抽检。
 
 1. **基线**。按[语义规范](references/semantic-caliber.md)和[抽取规范](references/extraction-caliber.md)枚举功能点、用例、埋点。检查[图谱契约](references/code-graph-contract.md)、[身份和枚举收敛](references/feature-identity.md)。扫描器不支持当前语言时使用外部清单，披露未覆盖范围。
 2. **核验**。逐项追踪入口、调用、状态变化、输出和可达性，给出文件位置或运行时证据。Java、Kotlin 和 Kotlin 脚本支持 `file:line`、行区间与逗号分隔的多处位置。按[迁移评估](references/migration-parity.md)保留完整、部分、缺失、平台专属、待确认等状态。平台专属必须有范围声明和依据。

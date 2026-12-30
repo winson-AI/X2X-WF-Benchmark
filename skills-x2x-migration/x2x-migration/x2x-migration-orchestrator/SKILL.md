@@ -84,6 +84,8 @@ flowchart TD
 
 界面迁移先按[知识路由](references/skill-routing.md)注入两端 DOM 采集指南，复核源端组件清单和逐步变化，将缺口回填规格与测试。冻结前检查[样本来源和分支](references/scenario-inputs.md)与[双端字段观测能力](references/field-checks.md)。验证后按[跨状态行为与导航](references/runtime-coverage.md)追溯未覆盖的入口。样式调整可调用[组件试调](../x2x-visual-aligner/references/visual-preview.md)，随后仍须正式回归和独立审计。
 
+长流程先复核已有独立采样。对跨轮精确比对的分片截图，使用[源端稳定性预检](references/optional-evaluation.md#源端稳定性预检)定位变化，优先检查动画、焦点和输入法时序。修复期间先在受影响路径做短回放，消除可复现问题后再跑冻结全量。可按[构建文件去重](references/build-groups.md#构建文件去重)归档产品文件。源码或构建变化后，重新采集要求的新证据，保留原始预算、失败记录和独立验收。
+
 多条路径交付同一产物时，冻结[构建分组](references/build-groups.md)，终审核对实测摘要。用[断言依据](references/case-quality.md)复核重复用例和未经核实的推断，按[实现追踪](references/implementation-trace.md)定位数据转换和生产代码。交付时用[场景复盘](references/scenario-retrospect.md)区分首测、补证、有效修复和回归。
 
 按[运行与采集契约](references/runtime.md)区分宿主实测与控制器校验。遇到[审计退回](references/audit-findings.md)逐项复测和复审。用[联合评估](references/assessment.md)读取当前证据、覆盖边界和后续建议。

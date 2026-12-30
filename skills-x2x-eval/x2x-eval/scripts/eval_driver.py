@@ -313,9 +313,21 @@ def main():
     ap.add_argument('--ends', default='source,target')
     ap.add_argument('--states', default=None, help='逗号分隔，缺省=stateMatrix 全集')
     ap.add_argument('--ocr-venv', default=None)
-    ap.add_argument('--plan', action='store_true', help='仅打印 Hook 采集计划，不访问设备或创建产物')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--recovery-plan', action='store_true', help='只读核验完整双端 Hook 回执，列出缺证和待复核状态')
+    mode.add_argument('--plan', action='store_true', help='仅打印 Hook 采集计划，不访问设备或创建产物')
     args = ap.parse_args()
     cfg = L.load_config(args.config)
+    if args.recovery_plan:
+        if args.states is not None or args.ends != 'source,target':
+            ap.error('--recovery-plan 必须检查完整双端状态清单')
+        try:
+            jobs = capture_hook.plan(cfg, args.config, resolve_tools=False)
+            report = capture_hook.recovery_plan(jobs, cfg['run']['outputRoot'])
+        except (KeyError, TypeError, ValueError, OSError) as exc:
+            ap.error(str(exc))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        sys.exit(2 if report['review'] or report['incompletePairs'] else 0)
     inputs.require_target(cfg, args.config)
     if args.plan or 'hook' in (cfg.get('capture') or {}):
         try:

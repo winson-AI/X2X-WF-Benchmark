@@ -53,6 +53,70 @@ print(json.dumps(req))
         self.assertNotIn('Traceback', p.stderr)
         return p.stdout
 
+    def test_parallel_ends_have_independent_writers_and_order(self):
+        import threading
+        from unittest.mock import patch
+
+        self.cfg['capture']['parallelEnds'] = True
+        self.cfg['ends'] = {'source': {'device': 'left'}, 'target': {'device': 'right'}}
+        self.cfg['stateMatrix'].append({'state': 'detail', 'unit': 'page'})
+        jobs = capture_hook.plan(self.cfg, self.path)
+        barrier = threading.Barrier(2, timeout=10)
+        original = capture_hook.invoke
+
+        def rendezvous(hook, request, out):
+            if request['operation'] == 'prepare':
+                barrier.wait()
+            return original(hook, request, out)
+
+        with patch.object(capture_hook, 'invoke', rendezvous):
+            self.assertEqual(capture_hook.execute(jobs, self.out), 0)
+        capture_hook.verify(jobs, self.out)
+        calls = (self.root / 'calls').read_text().splitlines()
+        for end in self.cfg['ends']:
+            self.assertEqual([v for v in calls if end in v], [
+                f'prepare {end} None', f'capture {end} initial', f'capture {end} detail'])
+        with self.assertRaises(ValueError):
+            capture_hook.execute(jobs, self.out)
+        self.assertEqual(json.loads(self.cli('eval_driver', '--recovery-plan'))['verifiedPairs'],
+                         ['initial', 'detail'])
+        self.assertEqual(calls, (self.root / 'calls').read_text().splitlines())
+
+    def test_parallel_config_conflicts_before_dispatch(self):
+        self.cfg['capture']['parallelEnds'] = True
+        for a, b in [({}, {}), ({'device': 'one'}, {'device': 'one'}),
+                     ({'device': 'a'}, {'device': 'b', 'environment': {'avd': 'bad'}}),
+                     ({'device': 'a', 'environment': {'avd': {'name': 'demo'}}},
+                      {'device': 'b', 'environment': {'avd': {'name': 'demo'}}})]:
+            self.cfg['ends'] = dict(source=a, target=b)
+            with self.assertRaises(ValueError):
+                capture_hook.plan(self.cfg, self.path)
+        self.cfg['capture']['parallelEnds'] = 'true'
+        self.cli(rc=2)
+        self.assertFalse(self.out.exists())
+
+    def test_recovery_plan_preserves_failed_and_changed_pairs(self):
+        self.cfg['capture']['parallelEnds'] = True
+        self.cfg['ends'] = {'source': {'device': 'left'},
+                            'target': {'device': 'right', 'environment': {'wrong': True}}}
+        self.cfg['stateMatrix'].append({'state': 'pending', 'unit': 'page'})
+        self.cli('eval_driver', '--states', 'initial', rc=2)
+        calls = (self.root / 'calls').read_bytes()
+        self.hook.unlink()  # Inspection cannot require an executable hook.
+        def inspect():
+            return json.loads(self.cli('eval_driver', '--recovery-plan', rc=2))
+        self.assertEqual(inspect()['incompletePairs'], [
+            dict(state='initial', incomplete=['target']),
+            dict(state='pending', incomplete=['source', 'target'])])
+        (self.out / 'source/initial.png').write_bytes(b'corrupt')
+        self.assertEqual(inspect()['review'][0]['state'], 'initial')
+        self.cfg['ends']['target']['device'] = 'changed'
+        self.assertIn('target', inspect()['review'][0]['issues'])
+        (self.out / 'target/pending.png').touch()
+        self.assertEqual(len(inspect()['review']), 2)
+        self.cli('eval_driver', '--recovery-plan', '--ends', 'source', rc=2)
+        self.assertEqual(calls, (self.root / 'calls').read_bytes())
+
     def test_plan_preflight_and_scope(self):
         self.cli('eval_driver', '--plan')
         result = json.loads(self.cli('preflight', '--inputs-only', '--json'))

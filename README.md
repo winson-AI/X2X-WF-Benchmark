@@ -138,6 +138,13 @@ python3 -B "$EVAL/scripts/evaluation_adapter.py" --describe
 
 真实工程可按源端行为配置动态因素对照实验、焦点与遮挡检查、应用内业务重复测量和多文件修复策略。源端耗时异常先复核基准，退化恢复后核对重新构建与采样证据。候选必须通过独立复验，实验数据不能替代普通构建的正式结果。详见[运行状态、采样与策略选择](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/live-verification.md#受控实验与状态复验)。
 
+### 控制大规模评估成本
+
+- 先复核已有的两次独立源端观测。用[源端稳定性预检](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/optional-evaluation.md#源端稳定性预检)区分系统栏变化、应用内容变化和输入错误，避免在基准不可比的情况下反复构建目标端。
+- [构建归档](skills-x2x-migration/x2x-migration/x2x-migration-orchestrator/references/build-groups.md#构建文件去重)支持同一证据根内按摘要保存独立副本。验证器在每条命令内合并相同构建文件的重复读取。
+- 评估端可按[采集协议](skills-x2x-eval/x2x-eval/references/capture-hook.md#双端并行与补采)启用双设备并行。采集中断后用 `eval_driver.py --config "$CFG" --recovery-plan` 先核对每对原件。
+- SSIM 与 Pixelmatch 自动分块计算，保留原分辨率、阈值和分母。验收仍须完成全部冻结路径、样本和独立审计。
+
 ## 测试与发布
 
 从仓库根目录执行。影像测试按依赖清单准备 Pillow、NumPy、SciPy、FFmpeg 和 ffprobe。测试输出中的跳过项须单独检查。
